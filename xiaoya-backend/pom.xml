@@ -24,6 +24,7 @@
         <module>xiaoya-gateway</module>
         <module>xiaoya-user-service</module>
         <module>xiaoya-accounting-service</module>
+        <module>xiaoya-ai-service</module>
     </modules>
 
     <properties>
