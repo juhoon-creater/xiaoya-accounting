@@ -19,7 +19,16 @@ public class CurrentUserResponse {
 
     /** 当前用户名。 */
     private String username;
+    /** 用户昵称。 */
+    private String nickname;
 
+    /** 头像地址。 */
+    private String avatarUrl;
+
+    /** 最近修改密码时间。 */
+    private LocalDateTime passwordUpdatedAt;
     /** 用户注册时间。 */
     private LocalDateTime createdAt;
+    /** 资料最近更新时间。 */
+    private LocalDateTime updatedAt;
 }

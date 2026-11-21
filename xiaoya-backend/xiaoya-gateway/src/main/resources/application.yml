@@ -45,6 +45,10 @@ spring:
             - Path=/api/statistics/**
           filters:
             - StripPrefix=1
+        - id: user-avatar-files-route
+          uri: lb://xiaoya-user-service
+          predicates:
+            - Path=/uploads/avatars/**
 
 xiaoya:
   jwt:

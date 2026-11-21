@@ -12,27 +12,83 @@
     </select>
     <!-- 保存用户，并将数据库生成的主键回填到 user.id。 -->
     <insert id="insertUser" useGeneratedKeys="true" keyProperty="id">
-        INSERT INTO users (username, password_hash, created_at)
-        VALUES (#{username}, #{passwordHash}, #{createdAt})
+        INSERT INTO users (
+        username,
+        nickname,
+        avatar_url,
+        password_hash,
+        password_updated_at,
+        created_at,
+        updated_at
+        )
+        VALUES (
+        #{username},
+        #{nickname},
+        #{avatarUrl},
+        #{passwordHash},
+        #{passwordUpdatedAt},
+        #{createdAt},
+        #{updatedAt}
+        )
     </insert>
     <!-- 将数据库列名映射到 User 实体属性。 -->
     <resultMap id="userResultMap" type="com.xiaoya.user.entity.User">
         <id column="id" property="id"/>
         <result column="username" property="username"/>
+        <result column="nickname" property="nickname"/>
+        <result column="avatar_url" property="avatarUrl"/>
         <result column="password_hash" property="passwordHash"/>
+        <result column="password_updated_at" property="passwordUpdatedAt"/>
         <result column="created_at" property="createdAt"/>
+        <result column="updated_at" property="updatedAt"/>
     </resultMap>
 
     <!-- 登录时按用户名查询用户，业务层随后会校验密码哈希。 -->
     <select id="selectByUsername" resultMap="userResultMap">
-        SELECT id, username, password_hash, created_at
+        SELECT id,
+        username,
+        nickname,
+        avatar_url,
+        password_hash,
+        password_updated_at,
+        created_at,
+        updated_at
         FROM users
         WHERE username = #{username}
     </select>
     <!-- 查询当前用户资料，只取接口允许返回的公开字段。 -->
     <select id="selectById" resultMap="userResultMap">
-        SELECT id, username, created_at
+        SELECT id,
+        username,
+        nickname,
+        avatar_url,
+        password_updated_at,
+        created_at,
+        updated_at
         FROM users
         WHERE id = #{id}
     </select>
+    <!-- 更新用户资料，只更新昵称、头像和更新时间。 -->
+    <update id="updateProfile">
+        UPDATE users
+        SET nickname = #{nickname},
+        avatar_url = #{avatarUrl},
+        updated_at = #{updatedAt}
+        WHERE id = #{id}
+    </update>
+    <!-- 查询密码修改时需要的密码哈希，不向客户端返回。 -->
+    <select id="selectPasswordById" resultMap="userResultMap">
+        SELECT id, password_hash
+        FROM users
+        WHERE id = #{id}
+    </select>
+
+    <!-- 保存 BCrypt 密码哈希，并同步更新时间。 -->
+    <update id="updatePassword">
+        UPDATE users
+        SET password_hash = #{passwordHash},
+        password_updated_at = #{passwordUpdatedAt},
+        updated_at = #{updatedAt}
+        WHERE id = #{id}
+    </update>
 </mapper>

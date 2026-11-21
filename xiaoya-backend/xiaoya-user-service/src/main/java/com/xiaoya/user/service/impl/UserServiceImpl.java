@@ -4,6 +4,7 @@ package com.xiaoya.user.service.impl;
 import com.xiaoya.user.dto.*;
 import com.xiaoya.user.entity.User;
 import com.xiaoya.user.exception.InvalidCredentialsException;
+import com.xiaoya.user.exception.PasswordChangeException;
 import com.xiaoya.user.exception.UserNotFoundException;
 import com.xiaoya.user.exception.UsernameAlreadyExistsException;
 import com.xiaoya.user.mapper.UserMapper;
@@ -41,10 +42,15 @@ public class UserServiceImpl implements UserService {
     @Override
     @Transactional
     public RegisterResponse register(RegisterRequest request) {
-        // 去掉用户名首尾空格，避免 "xiaoya" 和 " xiaoya " 被当成不同输入。
         String username = request.getUsername().trim();
 
-        // 先进行友好查重；数据库唯一索引仍负责处理并发注册的情况。
+        String nickname = request.getNickname();
+        if (nickname == null || nickname.isBlank()) {
+            nickname = username;
+        } else {
+            nickname = nickname.trim();
+        }
+
         long existingUsers = userMapper.countByUsername(username);
         if (existingUsers > 0) {
             throw new UsernameAlreadyExistsException();
@@ -54,21 +60,28 @@ public class UserServiceImpl implements UserService {
 
         User user = new User();
         user.setUsername(username);
-
-        // 数据库只保存 BCrypt 哈希，不能保存 request 中的明文密码。
+        user.setNickname(nickname);
+        user.setAvatarUrl(null);
         user.setPasswordHash(passwordEncoder.encode(request.getPassword()));
+        user.setPasswordUpdatedAt(now);
         user.setCreatedAt(now);
         user.setUpdatedAt(now);
 
         try {
             userMapper.insertUser(user);
         } catch (DuplicateKeyException exception) {
-            // 防止两个相同用户名的注册请求同时通过上面的查重。
             throw new UsernameAlreadyExistsException();
         }
+
         log.info("用户注册成功，userId={}", user.getId());
-        // 只返回注册接口允许公开的字段，不返回密码哈希。
-        return new RegisterResponse(user.getId(), user.getUsername(), user.getCreatedAt());
+
+        return new RegisterResponse(
+                user.getId(),
+                user.getUsername(),
+                user.getNickname(),
+                user.getAvatarUrl(),
+                user.getCreatedAt()
+        );
     }
 
     @Override
@@ -88,7 +101,12 @@ public class UserServiceImpl implements UserService {
                 accessToken,
                 "Bearer",
                 jwtTokenProvider.getExpirationSeconds(),
-                new LoginResponse.UserInfo(user.getId(), user.getUsername())
+                new LoginResponse.UserInfo(
+                        user.getId(),
+                        user.getUsername(),
+                        user.getNickname(),
+                        user.getAvatarUrl()
+                )
         );
     }
     /**
@@ -110,7 +128,11 @@ public class UserServiceImpl implements UserService {
         return new CurrentUserResponse(
                 user.getId(),
                 user.getUsername(),
-                user.getCreatedAt()
+                user.getNickname(),
+                user.getAvatarUrl(),
+                user.getPasswordUpdatedAt(),
+                user.getCreatedAt(),
+                user.getUpdatedAt()
         );
     }
     /**
@@ -122,5 +144,94 @@ public class UserServiceImpl implements UserService {
     public void logout(String accessToken) {
         // 由安全组件计算摘要并写入 Redis，原始 Token 不会被保存或记录到日志。
         tokenRevocationService.revoke(accessToken);
+    }
+    /**
+     * 修改当前用户的昵称和头像地址。
+     *
+     * @param userId 当前登录用户 ID
+     * @param request 待修改的个人资料
+     * @return 修改后的完整用户资料
+     */
+    @Override
+    @Transactional
+    public CurrentUserResponse updateProfile(
+            Long userId,
+            UpdateProfileRequest request) {
+
+        // 先确认当前身份对应的用户仍然存在。
+        User existingUser = userMapper.selectById(userId);
+        if (existingUser == null) {
+            log.warn("修改个人资料失败：用户不存在，userId={}", userId);
+            throw new UserNotFoundException();
+        }
+
+        // 昵称去除首尾空格；头像为 null 时表示恢复默认头像。
+        userMapper.updateProfile(
+                userId,
+                request.getNickname().trim(),
+                request.getAvatarUrl(),
+                LocalDateTime.now()
+        );
+
+        log.info("用户个人资料修改成功，userId={}", userId);
+
+        // 重新读取数据库，确保返回的是最终保存结果。
+        return getCurrentUser(userId);
+    }
+    /**
+     * 验证当前密码后，使用 BCrypt 保存新密码哈希。
+     */
+    @Override
+    @Transactional
+    public void changePassword(
+            Long userId,
+            ChangePasswordRequest request) {
+
+        // 只查询修改密码所需的用户 ID 和密码哈希。
+        User user = userMapper.selectPasswordById(userId);
+        if (user == null) {
+            log.warn("修改密码失败：用户不存在，userId={}", userId);
+            throw new UserNotFoundException();
+        }
+
+        // 原密码不正确时拒绝修改，不记录任何密码内容。
+        if (!passwordEncoder.matches(
+                request.getCurrentPassword(),
+                user.getPasswordHash())) {
+
+            log.warn("修改密码失败：当前密码错误，userId={}", userId);
+            throw new PasswordChangeException(
+                    PasswordChangeException.Reason.CURRENT_PASSWORD_INCORRECT,
+                    "当前密码不正确"
+            );
+        }
+
+        // BCrypt每次生成的哈希不同，因此必须使用 matches 判断密码是否相同。
+        if (passwordEncoder.matches(
+                request.getNewPassword(),
+                user.getPasswordHash())) {
+
+            log.warn("修改密码失败：新密码与当前密码相同，userId={}", userId);
+            throw new PasswordChangeException(
+                    PasswordChangeException.Reason.SAME_AS_CURRENT,
+                    "新密码不能与当前密码相同"
+            );
+        }
+
+        LocalDateTime now = LocalDateTime.now();
+
+        int affectedRows = userMapper.updatePassword(
+                userId,
+                passwordEncoder.encode(request.getNewPassword()),
+                now,
+                now
+        );
+
+        if (affectedRows != 1) {
+            log.warn("修改密码失败：用户记录未更新，userId={}", userId);
+            throw new UserNotFoundException();
+        }
+
+        log.info("用户密码修改成功，userId={}", userId);
     }
 }

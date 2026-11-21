@@ -19,6 +19,12 @@ public class RegisterResponse {
     /** 注册用户名。 */
     private String username;
 
+    /** 用户昵称。 */
+    private String nickname;
+
+    /** 头像地址，注册时为 null。 */
+    private String avatarUrl;
+
     /** 用户账号创建时间。 */
     private LocalDateTime createdAt;
 }

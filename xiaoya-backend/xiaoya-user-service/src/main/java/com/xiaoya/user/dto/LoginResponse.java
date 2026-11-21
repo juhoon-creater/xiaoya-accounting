@@ -23,6 +23,8 @@ public class LoginResponse {
 
     /** 当前登录用户的公开信息。 */
     private UserInfo user;
+    /** 用户昵称。 */
+
 
     /**
      * 登录响应中的用户公开信息，不包含密码相关数据。
@@ -37,5 +39,9 @@ public class LoginResponse {
 
         /** 用户名。 */
         private String username;
+        private String nickname;
+
+        /** 用户头像地址。 */
+        private String avatarUrl;
     }
 }

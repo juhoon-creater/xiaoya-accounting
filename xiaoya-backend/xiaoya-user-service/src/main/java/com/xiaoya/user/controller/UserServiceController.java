@@ -2,12 +2,15 @@ package com.xiaoya.user.controller;
 
 import com.xiaoya.user.common.ApiResponse;
 import com.xiaoya.user.dto.*;
+import com.xiaoya.user.service.AvatarStorageService;
 import com.xiaoya.user.service.UserService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
 /**
  * 用户服务的 HTTP 请求接收层，负责接收请求并调用业务层。
@@ -18,6 +21,7 @@ import org.springframework.web.bind.annotation.*;
 public class UserServiceController {
 
     private final UserService userService;
+    private final AvatarStorageService avatarStorageService;
 
 
     /**
@@ -73,6 +77,54 @@ public class UserServiceController {
         String accessToken = authorization.substring("Bearer ".length()).trim();
 
         userService.logout(accessToken);
+        return ApiResponse.success(null);
+    }
+    /**
+     * 修改当前登录用户的个人资料。
+     *
+     * @param userId Gateway 验证 Token 后传入的用户 ID
+     * @param request 新的昵称和头像地址
+     * @return 修改后的完整用户资料
+     */
+    @PutMapping("/me")
+    public ApiResponse<CurrentUserResponse> updateProfile(
+            @RequestHeader("X-User-Id") Long userId,
+            @Valid @RequestBody UpdateProfileRequest request) {
+
+        CurrentUserResponse response =
+                userService.updateProfile(userId, request);
+
+        return ApiResponse.success(response);
+    }
+    /**
+     * 上传当前用户头像，只保存文件并返回地址。
+     * 前端确认后再调用修改资料接口保存该地址。
+     */
+    @PostMapping(
+            value = "/avatar",
+            consumes = MediaType.MULTIPART_FORM_DATA_VALUE
+    )
+    public ResponseEntity<ApiResponse<AvatarUploadResponse>> uploadAvatar(
+            @RequestHeader("X-User-Id") Long userId,
+            @RequestPart("file") MultipartFile file) {
+
+        String avatarUrl = avatarStorageService.storeAvatar(userId, file);
+
+        return ResponseEntity
+                .status(HttpStatus.CREATED)
+                .body(ApiResponse.success(
+                        new AvatarUploadResponse(avatarUrl)
+                ));
+    }
+    /**
+     * 修改当前登录用户的密码。
+     */
+    @PutMapping("/password")
+    public ApiResponse<Void> changePassword(
+            @RequestHeader("X-User-Id") Long userId,
+            @Valid @RequestBody ChangePasswordRequest request) {
+
+        userService.changePassword(userId, request);
         return ApiResponse.success(null);
     }
 }

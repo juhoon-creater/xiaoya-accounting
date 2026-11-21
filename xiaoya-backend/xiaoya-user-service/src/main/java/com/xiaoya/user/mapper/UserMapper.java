@@ -4,6 +4,8 @@ import com.xiaoya.user.entity.User;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 
+import java.time.LocalDateTime;
+
 /**
  * 用户表的数据访问接口；MyBatis-Plus 会为继承的通用 CRUD 方法生成代理实现。
  */
@@ -32,4 +34,24 @@ public interface UserMapper {
      * @return 用户不存在时返回 null
      */
     User selectById(@Param("id") Long id);
+    int updateProfile(
+            @Param("id") Long id,
+            @Param("nickname") String nickname,
+            @Param("avatarUrl") String avatarUrl,
+            @Param("updatedAt") LocalDateTime updatedAt
+    );
+    /**
+     * 查询修改密码所需的用户和密码哈希。
+     */
+    User selectPasswordById(@Param("id") Long id);
+
+    /**
+     * 更新密码哈希和密码修改时间。
+     */
+    int updatePassword(
+            @Param("id") Long id,
+            @Param("passwordHash") String passwordHash,
+            @Param("passwordUpdatedAt") LocalDateTime passwordUpdatedAt,
+            @Param("updatedAt") LocalDateTime updatedAt
+    );
 }

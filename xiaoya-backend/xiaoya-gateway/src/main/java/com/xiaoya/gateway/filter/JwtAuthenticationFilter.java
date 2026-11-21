@@ -55,7 +55,8 @@ public class JwtAuthenticationFilter implements GlobalFilter, Ordered {
 
         // 注册和登录需要在没有令牌时也能访问。
         if ("/api/users/register".equals(path)
-                || "/api/users/login".equals(path)) {
+                || "/api/users/login".equals(path)
+                || path.startsWith("/uploads/avatars/")) {
             return chain.filter(exchange);
         }
 

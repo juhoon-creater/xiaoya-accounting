@@ -22,4 +22,7 @@ public class RegisterRequest {
     @NotBlank(message = "密码不能为空")
     @Size(min = 8, max = 72, message = "密码长度必须是8到72个字符")
     private String password;
+    /** 可选昵称；未填写时使用用户名。 */
+    @Size(min = 1, max = 30, message = "昵称长度必须是1到30个字符")
+    private String nickname;
 }

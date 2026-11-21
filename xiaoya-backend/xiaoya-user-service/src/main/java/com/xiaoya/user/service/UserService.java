@@ -36,4 +36,22 @@ public interface UserService {
      * @param accessToken 当前请求携带的访问令牌
      */
     void logout(String accessToken);
+    /**
+     * 更新当前用户资料。
+     *
+     * @param userId 当前用户 ID
+     * @param request 包含更新信息的请求参数
+     * @return 更新后的用户资料
+     */
+    CurrentUserResponse updateProfile(
+            Long userId,
+            UpdateProfileRequest request
+    );
+    /**
+     * 修改当前用户密码。
+     *
+     * @param userId 当前登录用户 ID
+     * @param request 原密码和新密码
+     */
+    void changePassword(Long userId, ChangePasswordRequest request);
 }
