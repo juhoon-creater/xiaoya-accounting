@@ -19,7 +19,11 @@ public class BudgetCategoryQueryResult {
 
     /** 分类名称。 */
     private String categoryName;
+    /** 是否为系统分类。 */
+    private Boolean system;
 
+    /** 分类当前是否启用。 */
+    private Boolean active;
     /** 分类预算；尚未设置时，数据库查询结果可能为 null。 */
     private BigDecimal budgetAmount;
 

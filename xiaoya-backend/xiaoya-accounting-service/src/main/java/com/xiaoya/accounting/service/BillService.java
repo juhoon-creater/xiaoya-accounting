@@ -1,9 +1,6 @@
 package com.xiaoya.accounting.service;
 
-import com.xiaoya.accounting.dto.BillCreateRequest;
-import com.xiaoya.accounting.dto.BillCreateResponse;
-import com.xiaoya.accounting.dto.BillPageQueryRequest;
-import com.xiaoya.accounting.dto.BillPageResponse;
+import com.xiaoya.accounting.dto.*;
 
 /**
  * 账单业务接口，声明账单相关的业务操作。
@@ -45,7 +42,7 @@ public interface BillService {
     BillCreateResponse updateBill(
             Long userId,
             Long billId,
-            BillCreateRequest request
+            BillUpdateRequest request
     );
     /**
      * 删除当前用户的一笔账单。

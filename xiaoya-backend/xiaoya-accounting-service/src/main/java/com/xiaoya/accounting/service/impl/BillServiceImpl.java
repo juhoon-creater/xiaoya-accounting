@@ -6,6 +6,7 @@ import com.xiaoya.accounting.dto.*;
 import com.xiaoya.accounting.entity.Bill;
 import com.xiaoya.accounting.entity.Category;
 import com.xiaoya.accounting.exception.BillNotFoundException;
+import com.xiaoya.accounting.exception.InvalidCategoryException;
 import com.xiaoya.accounting.exception.InvalidParameterException;
 import com.xiaoya.accounting.mapper.BillMapper;
 import com.xiaoya.accounting.mapper.CategoryMapper;
@@ -43,17 +44,35 @@ public class BillServiceImpl implements BillService {
     @Override
     @Transactional
     public BillCreateResponse createBill(Long userId, BillCreateRequest request) {
+        // 第一版客户端不传sourceType时，保持兼容并默认手动记账。
+        String sourceType = request.getSourceType();
+        if (sourceType == null) {
+            sourceType = "MANUAL";
+        }
         // 先确认用户选择的是一个存在且启用中的系统分类。
-        Category category = categoryMapper.selectActiveById(request.getCategoryId());
+        Category category = categoryMapper.selectActiveAvailableById(
+                request.getCategoryId(),
+                userId
+        );
         if (category == null) {
-            throw new InvalidParameterException("分类不存在或已停用");
+            log.warn(
+                    "账单分类校验失败，userId={}, categoryId={}",
+                    userId,
+                    request.getCategoryId()
+            );
+            throw new InvalidCategoryException();
         }
 
         // 账单的收支类型必须与分类的收支类型一致。
         if (!request.getTransactionType().equals(category.getType())) {
-            throw new InvalidParameterException("账单收支类型与分类类型不匹配");
+            log.warn(
+                    "账单分类类型不匹配，userId={}, categoryId={}, transactionType={}",
+                    userId,
+                    request.getCategoryId(),
+                    request.getTransactionType()
+            );
+            throw new InvalidCategoryException();
         }
-
         // 将请求中的金额字符串转成适合金额运算的 BigDecimal。
         Bill bill = new Bill();
         bill.setUserId(userId);
@@ -63,7 +82,7 @@ public class BillServiceImpl implements BillService {
         bill.setTransactionDate(request.getTransactionDate());
         bill.setRemark(request.getRemark());
         bill.setMood(request.getMood());
-
+        bill.setSourceType(sourceType);
         // 插入后，MyBatis 会把数据库生成的账单 ID 写回 bill.id。
         int affectedRows = billMapper.insert(bill);
         if (affectedRows != 1) {
@@ -79,22 +98,29 @@ public class BillServiceImpl implements BillService {
         // 数据库 DATETIME 不带时区，响应按接口文档使用上海时区偏移。
         ZoneId zoneId = ZoneId.of("Asia/Shanghai");
         log.info(
-                "账单创建成功，userId={}, billId={}, transactionType={}",
+                "账单创建成功，userId={}, billId={}, transactionType={}, sourceType={}",
                 userId,
                 savedBill.getId(),
-                savedBill.getTransactionType()
+                savedBill.getTransactionType(),
+                savedBill.getSourceType()
         );
         return new BillCreateResponse(
                 savedBill.getId(),
                 savedBill.getTransactionType(),
                 savedBill.getCategoryId(),
                 category.getName(),
+                Long.valueOf(0L).equals(category.getOwnerUserId()),
                 savedBill.getAmount().toPlainString(),
                 savedBill.getTransactionDate(),
                 savedBill.getRemark(),
                 savedBill.getMood(),
-                savedBill.getCreatedAt().atZone(zoneId).toOffsetDateTime(),
-                savedBill.getUpdatedAt().atZone(zoneId).toOffsetDateTime()
+                savedBill.getSourceType(),
+                savedBill.getCreatedAt()
+                        .atZone(zoneId)
+                        .toOffsetDateTime(),
+                savedBill.getUpdatedAt()
+                        .atZone(zoneId)
+                        .toOffsetDateTime()
         );
     }
     /**
@@ -102,8 +128,52 @@ public class BillServiceImpl implements BillService {
      */
     @Override
     public BillPageResponse listBills(Long userId, BillPageQueryRequest request) {
-        LocalDate startDate = null;
-        LocalDate endDate = null;
+        // 月份和日期范围是两种互斥的查询方式。
+        if (request.getMonth() != null
+                && (request.getStartDate() != null
+                || request.getEndDate() != null)) {
+
+            throw new InvalidParameterException(
+                    "month不能与startDate、endDate同时使用"
+            );
+        }
+
+// 日期范围必须同时提供开始和结束日期。
+        boolean onlyOneDateProvided =
+                (request.getStartDate() == null)
+                        != (request.getEndDate() == null);
+
+        if (onlyOneDateProvided) {
+            throw new InvalidParameterException(
+                    "startDate和endDate必须同时提供"
+            );
+        }
+
+        if (request.getStartDate() != null
+                && request.getEndDate().isBefore(request.getStartDate())) {
+
+            throw new InvalidParameterException(
+                    "endDate不能早于startDate"
+            );
+        }
+
+        String keyword = request.getKeyword();
+        if (keyword != null) {
+            keyword = keyword.trim();
+
+            if (keyword.isEmpty()) {
+                throw new InvalidParameterException("keyword不能为空");
+            }
+        }
+        LocalDate startDate = request.getStartDate();
+        LocalDate endDate = request.getEndDate();
+
+// month会转换成该月第一天和最后一天。
+        if (request.getMonth() != null) {
+            YearMonth month = YearMonth.parse(request.getMonth());
+            startDate = month.atDay(1);
+            endDate = month.atEndOfMonth();
+        }
 
         // month 例如 2026-10，会转换成 [2026-10-01, 2026-11-01)。
         if (request.getMonth() != null) {
@@ -114,13 +184,16 @@ public class BillServiceImpl implements BillService {
 
         // PageHelper 会拦截紧接着的 Mapper 查询，自动分页并统计总数。
         PageHelper.startPage(request.getPage(), request.getPageSize());
-        List<BillQueryResult> queryResults = billMapper.selectPageByCondition(
-                userId,
-                startDate,
-                endDate,
-                request.getTransactionType(),
-                request.getCategoryId()
-        );
+        List<BillQueryResult> queryResults =
+                billMapper.selectPageByCondition(
+                        userId,
+                        startDate,
+                        endDate,
+                        request.getTransactionType(),
+                        request.getCategoryId(),
+                        keyword,
+                        request.getSourceType()
+                );
 
         PageInfo<BillQueryResult> pageInfo = new PageInfo<>(queryResults);
 
@@ -132,21 +205,24 @@ public class BillServiceImpl implements BillService {
                         result.getTransactionType(),
                         result.getCategoryId(),
                         result.getCategoryName(),
+                        result.getCategorySystem(),
                         result.getAmount().toPlainString(),
                         result.getTransactionDate(),
                         result.getRemark(),
                         result.getMood(),
+                        result.getSourceType(),
                         result.getCreatedAt().atZone(zoneId).toOffsetDateTime(),
                         result.getUpdatedAt().atZone(zoneId).toOffsetDateTime()
                 ))
                 .collect(Collectors.toList());
 
         log.debug(
-                "账单分页查询完成，userId={}, page={}, pageSize={}, total={}",
+                "账单分页查询完成，userId={}, page={}, pageSize={}, total={}, sourceType={}",
                 userId,
                 request.getPage(),
                 request.getPageSize(),
-                pageInfo.getTotal()
+                pageInfo.getTotal(),
+                request.getSourceType()
         );
 
         return new BillPageResponse(
@@ -176,12 +252,18 @@ public class BillServiceImpl implements BillService {
                 result.getTransactionType(),
                 result.getCategoryId(),
                 result.getCategoryName(),
+                result.getCategorySystem(),
                 result.getAmount().toPlainString(),
                 result.getTransactionDate(),
                 result.getRemark(),
                 result.getMood(),
-                result.getCreatedAt().atZone(zoneId).toOffsetDateTime(),
-                result.getUpdatedAt().atZone(zoneId).toOffsetDateTime()
+                result.getSourceType(),
+                result.getCreatedAt()
+                        .atZone(zoneId)
+                        .toOffsetDateTime(),
+                result.getUpdatedAt()
+                        .atZone(zoneId)
+                        .toOffsetDateTime()
         );
     }
     /**
@@ -192,7 +274,7 @@ public class BillServiceImpl implements BillService {
     public BillCreateResponse updateBill(
             Long userId,
             Long billId,
-            BillCreateRequest request) {
+            BillUpdateRequest request) {
 
         // 先按账单 ID 和当前用户 ID 检查归属；不区分不存在和属于他人。
         BillQueryResult existingBill =
@@ -202,7 +284,10 @@ public class BillServiceImpl implements BillService {
         }
 
         // 修改后的分类也必须存在、启用，并且收支类型匹配。
-        Category category = categoryMapper.selectActiveById(request.getCategoryId());
+        Category category = categoryMapper.selectActiveAvailableById(
+                request.getCategoryId(),
+                userId
+        );
         if (category == null) {
             throw new InvalidParameterException("分类不存在或已停用");
         }
@@ -244,12 +329,18 @@ public class BillServiceImpl implements BillService {
                 updatedBill.getTransactionType(),
                 updatedBill.getCategoryId(),
                 updatedBill.getCategoryName(),
+                updatedBill.getCategorySystem(),
                 updatedBill.getAmount().toPlainString(),
                 updatedBill.getTransactionDate(),
                 updatedBill.getRemark(),
                 updatedBill.getMood(),
-                updatedBill.getCreatedAt().atZone(zoneId).toOffsetDateTime(),
-                updatedBill.getUpdatedAt().atZone(zoneId).toOffsetDateTime()
+                updatedBill.getSourceType(),
+                updatedBill.getCreatedAt()
+                        .atZone(zoneId)
+                        .toOffsetDateTime(),
+                updatedBill.getUpdatedAt()
+                        .atZone(zoneId)
+                        .toOffsetDateTime()
         );
     }
     /**
@@ -266,4 +357,5 @@ public class BillServiceImpl implements BillService {
 
         log.info("账单删除成功，userId={}, billId={}", userId, billId);
     }
+
 }

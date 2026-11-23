@@ -19,7 +19,7 @@ spring:
         - id: accounting-category-route
           uri: lb://xiaoya-accounting-service
           predicates:
-            - Path=/api/categories
+            - Path=/api/categories,/api/categories/**
           filters:
             - StripPrefix=1
 

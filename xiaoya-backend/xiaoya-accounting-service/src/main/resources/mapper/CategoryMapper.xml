@@ -8,6 +8,7 @@
     <!-- 把数据库列明确映射到 Category 的 Java 属性。 -->
     <resultMap id="CategoryResultMap" type="com.xiaoya.accounting.entity.Category">
         <id property="id" column="id"/>
+        <result property="ownerUserId" column="owner_user_id"/>
         <result property="name" column="name"/>
         <result property="type" column="type"/>
         <result property="sortOrder" column="sort_order"/>
@@ -18,11 +19,15 @@
 
     <!-- 只查询指定收支类型且已启用的分类，并按显示顺序排列。 -->
     <!-- type 有值时按类型筛选；未传 type 时查询全部启用分类。 -->
-    <select id="selectByType"
-            parameterType="string"
-            resultMap="CategoryResultMap">
+    <!--
+        查询当前用户可见的分类：
+        系统分类 owner_user_id 固定为 0；
+        用户只能查询自己的自定义分类。
+    -->
+    <select id="selectAvailable" resultMap="CategoryResultMap">
         SELECT
         id,
+        owner_user_id,
         name,
         type,
         sort_order,
@@ -30,20 +35,31 @@
         created_at,
         updated_at
         FROM categories
-        <where>
-            <if test="type != null">
-                AND type = #{type}
-            </if>
-            AND active = 1
-        </where>
-        ORDER BY sort_order ASC, id ASC
+        WHERE (owner_user_id = 0 OR owner_user_id = #{userId})
+
+        <if test="type != null">
+            AND type = #{type}
+        </if>
+
+        AND (
+        active = 1
+        OR (
+        #{includeInactive} = TRUE
+        AND owner_user_id = #{userId}
+        )
+        )
+
+        ORDER BY type ASC, sort_order ASC, id ASC
     </select>
-    <!-- 按 ID 查询启用的分类；不存在或已停用时查询结果为空。 -->
-    <select id="selectActiveById"
-            parameterType="long"
+    <!--
+        查询当前用户可使用的启用分类。
+        系统分类owner_user_id为0，用户分类必须属于当前用户。
+    -->
+    <select id="selectActiveAvailableById"
             resultMap="CategoryResultMap">
         SELECT
         id,
+        owner_user_id,
         name,
         type,
         sort_order,
@@ -52,7 +68,135 @@
         updated_at
         FROM categories
         WHERE id = #{id}
-        AND active = 1
+        AND active = TRUE
+        AND (
+        owner_user_id = 0
+        OR owner_user_id = #{userId}
+        )
+    </select>
+    <!--
+    自定义分类不能与同类型系统分类重名，
+    也不能与当前用户自己的分类重名。
+    已停用分类仍然参与重名检查。
+-->
+    <select id="countNameConflict" resultType="long">
+        SELECT COUNT(*)
+        FROM categories
+        WHERE type = #{type}
+        AND name = #{name}
+        AND (
+        owner_user_id = 0
+        OR owner_user_id = #{userId}
+        )
+    </select>
+
+    <!-- 新增用户自定义分类，并将自增主键回填到 category.id。 -->
+    <insert id="insertCategory"
+            useGeneratedKeys="true"
+            keyProperty="id">
+        INSERT INTO categories (
+        owner_user_id,
+        name,
+        type,
+        sort_order,
+        active,
+        created_at,
+        updated_at
+        )
+        VALUES (
+        #{ownerUserId},
+        #{name},
+        #{type},
+        #{sortOrder},
+        #{active},
+        #{createdAt},
+        #{updatedAt}
+        )
+    </insert>
+    <!-- 只查询当前用户自己的自定义分类。 -->
+    <select id="selectOwnedById" resultMap="CategoryResultMap">
+        SELECT
+        id,
+        owner_user_id,
+        name,
+        type,
+        sort_order,
+        active,
+        created_at,
+        updated_at
+        FROM categories
+        WHERE id = #{id}
+        AND owner_user_id = #{userId}
+    </select>
+
+    <!--
+        修改时检查重名，但排除正在修改的分类本身。
+        已停用分类仍然参与重名检查。
+    -->
+    <select id="countNameConflictForUpdate" resultType="long">
+        SELECT COUNT(*)
+        FROM categories
+        WHERE id &lt;&gt; #{excludeId}
+        AND type = #{type}
+        AND name = #{name}
+        AND (
+        owner_user_id = 0
+        OR owner_user_id = #{userId}
+        )
+    </select>
+
+    <!-- 检查分类是否已被当前用户的账单使用。 -->
+    <select id="countBillsByCategory" resultType="long">
+        SELECT COUNT(*)
+        FROM bills
+        WHERE user_id = #{userId}
+        AND category_id = #{categoryId}
+    </select>
+
+    <!--
+        WHERE中同时限制分类ID和所属用户，
+        防止用户修改系统分类或其他用户的分类。
+    -->
+    <update id="updateOwnedCategory">
+        UPDATE categories
+        SET name = #{name},
+        type = #{type},
+        sort_order = #{sortOrder},
+        active = #{active},
+        updated_at = #{updatedAt}
+        WHERE id = #{id}
+        AND owner_user_id = #{ownerUserId}
+    </update>
+    <!--
+    软删除用户自己的分类。
+    active已经为false时不重复更新。
+-->
+    <update id="deactivateOwnedCategory">
+        UPDATE categories
+        SET active = FALSE,
+        updated_at = #{updatedAt}
+        WHERE id = #{id}
+        AND owner_user_id = #{userId}
+        AND active = TRUE
+    </update>
+    <!-- 查询系统分类或当前用户自己的分类，不限制启用状态。 -->
+    <select id="selectAvailableById"
+            resultMap="CategoryResultMap">
+        SELECT
+        id,
+        owner_user_id,
+        name,
+        type,
+        sort_order,
+        active,
+        created_at,
+        updated_at
+        FROM categories
+        WHERE id = #{id}
+        AND (
+        owner_user_id = 0
+        OR owner_user_id = #{userId}
+        )
     </select>
 
 </mapper>

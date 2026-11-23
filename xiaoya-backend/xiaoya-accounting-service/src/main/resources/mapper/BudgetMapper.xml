@@ -11,22 +11,29 @@
                type="com.xiaoya.accounting.dto.BudgetCategoryQueryResult">
         <id property="categoryId" column="category_id"/>
         <result property="categoryName" column="category_name"/>
+        <result property="system" column="category_system"/>
+        <result property="active" column="category_active"/>
         <result property="budgetAmount" column="budget_amount"/>
         <result property="usedAmount" column="used_amount"/>
     </resultMap>
 
-    <!-- 查询启用的支出分类，并关联当前用户该月的分类预算和实际支出。 -->
+    <!--
+    查询系统支出分类和当前用户自己的支出分类。
+    停用分类只有当月存在预算或支出时才返回。
+-->
     <select id="selectCategoryBudgetUsage"
             resultMap="BudgetCategoryQueryResultMap">
         SELECT
         c.id AS category_id,
         c.name AS category_name,
+        (c.owner_user_id = 0) AS category_system,
+        c.active AS category_active,
         COALESCE(cb.amount, 0.00) AS budget_amount,
         COALESCE(bu.used_amount, 0.00) AS used_amount
         FROM categories c
+
         LEFT JOIN (
         SELECT
-        monthly_budget.user_id,
         category_budget.category_id,
         category_budget.amount
         FROM monthly_budgets monthly_budget
@@ -34,8 +41,8 @@
         ON category_budget.monthly_budget_id = monthly_budget.id
         WHERE monthly_budget.user_id = #{userId}
         AND monthly_budget.budget_month = #{budgetMonth}
-        ) cb
-        ON cb.category_id = c.id
+        ) cb ON cb.category_id = c.id
+
         LEFT JOIN (
         SELECT
         bill.category_id,
@@ -46,11 +53,20 @@
         AND bill.transaction_date &gt;= #{startDate}
         AND bill.transaction_date &lt; #{endDate}
         GROUP BY bill.category_id
-        ) bu
-        ON bu.category_id = c.id
+        ) bu ON bu.category_id = c.id
+
         WHERE c.type = 'EXPENSE'
-        AND c.active = TRUE
-        ORDER BY c.sort_order ASC, c.id ASC
+        AND (
+        c.owner_user_id = 0
+        OR c.owner_user_id = #{userId}
+        )
+        AND (
+        c.active = TRUE
+        OR cb.category_id IS NOT NULL
+        OR bu.category_id IS NOT NULL
+        )
+
+        ORDER BY c.active DESC, c.sort_order ASC, c.id ASC
     </select>
 
     <!-- 查询该用户当月保存的总预算；没有月预算记录时返回 null。 -->

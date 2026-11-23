@@ -1,6 +1,7 @@
 package com.xiaoya.accounting.mapper;
 
 import com.xiaoya.accounting.dto.BillQueryResult;
+import com.xiaoya.accounting.dto.MonthlyTrendQueryResult;
 import com.xiaoya.accounting.entity.Bill;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
@@ -36,12 +37,17 @@ public interface BillMapper {
      * 根据用户和筛选条件查询账单。
      * 分页及总数统计由 PageHelper 拦截这次查询完成。
      */
+    /**
+     * 根据组合条件分页查询当前用户的账单。
+     */
     List<BillQueryResult> selectPageByCondition(
             @Param("userId") Long userId,
             @Param("startDate") LocalDate startDate,
             @Param("endDate") LocalDate endDate,
             @Param("transactionType") String transactionType,
-            @Param("categoryId") Long categoryId
+            @Param("categoryId") Long categoryId,
+            @Param("keyword") String keyword,
+            @Param("sourceType") String sourceType
     );
     /**
      * 查询当前用户的一笔账单，并关联取得分类名称。
@@ -72,4 +78,5 @@ public interface BillMapper {
             @Param("id") Long id,
             @Param("userId") Long userId
     );
+
 }

@@ -101,4 +101,69 @@ public class GlobalExceptionHandler {
                 .status(HttpStatus.INTERNAL_SERVER_ERROR)
                 .body(body);
     }
+    /**
+     * 处理自定义分类名称冲突。
+     */
+    @ExceptionHandler(CategoryNameConflictException.class)
+    public ResponseEntity<ApiErrorResponse> handleCategoryNameConflict(
+            CategoryNameConflictException exception) {
+
+        log.warn("自定义分类操作失败：分类名称冲突");
+
+        return ResponseEntity
+                .status(HttpStatus.CONFLICT)
+                .body(ApiErrorResponse.failure(
+                        exception.getMessage(),
+                        "CATEGORY_NAME_CONFLICT"
+                ));
+    }
+    /**
+     * 处理分类不存在或无权访问。
+     */
+    @ExceptionHandler(CategoryNotFoundException.class)
+    public ResponseEntity<ApiErrorResponse> handleCategoryNotFound(
+            CategoryNotFoundException exception) {
+
+        log.warn("分类操作失败：分类不存在或无权访问");
+
+        return ResponseEntity
+                .status(HttpStatus.NOT_FOUND)
+                .body(ApiErrorResponse.failure(
+                        exception.getMessage(),
+                        "CATEGORY_NOT_FOUND"
+                ));
+    }
+
+    /**
+     * 处理已使用分类修改收支类型的冲突。
+     */
+    @ExceptionHandler(CategoryTypeInUseException.class)
+    public ResponseEntity<ApiErrorResponse> handleCategoryTypeInUse(
+            CategoryTypeInUseException exception) {
+
+        log.warn("分类操作失败：已使用分类不能修改类型");
+
+        return ResponseEntity
+                .status(HttpStatus.CONFLICT)
+                .body(ApiErrorResponse.failure(
+                        exception.getMessage(),
+                        "CATEGORY_TYPE_IN_USE"
+                ));
+    }
+    /**
+     * 处理账单分类无效或无权使用。
+     */
+    @ExceptionHandler(InvalidCategoryException.class)
+    public ResponseEntity<ApiErrorResponse> handleInvalidCategory(
+            InvalidCategoryException exception) {
+
+        log.warn("账单操作失败：分类无效、停用、无权使用或类型不匹配");
+
+        return ResponseEntity
+                .status(HttpStatus.BAD_REQUEST)
+                .body(ApiErrorResponse.failure(
+                        exception.getMessage(),
+                        "INVALID_CATEGORY"
+                ));
+    }
 }

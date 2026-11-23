@@ -17,7 +17,11 @@ public class CategoryBudgetResponse {
 
     /** 分类名称。 */
     private String categoryName;
+    /** 是否为系统分类。 */
+    private Boolean system;
 
+    /** 分类当前是否启用。 */
+    private Boolean active;
     /** 分类预算金额；未设置时返回 "0.00"。 */
     private String budgetAmount;
 

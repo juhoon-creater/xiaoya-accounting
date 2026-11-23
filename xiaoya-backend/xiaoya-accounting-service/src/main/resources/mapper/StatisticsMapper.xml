@@ -57,5 +57,70 @@
         GROUP BY c.id, c.name
         ORDER BY amount DESC, c.id ASC
     </select>
-
+    <!-- 将心情支出汇总映射到内部查询对象。 -->
+    <resultMap id="ExpenseMoodQueryResultMap"
+               type="com.xiaoya.accounting.dto.ExpenseMoodQueryResult">
+        <result property="mood" column="mood"/>
+        <result property="amount" column="amount"/>
+        <result property="billCount" column="bill_count"/>
+    </resultMap>
+    <!--
+        汇总指定月份不同心情对应的支出金额和笔数。
+        未填写心情或空字符串统一归入“未知”。
+    -->
+    <select id="selectExpenseByMood"
+            resultMap="ExpenseMoodQueryResultMap">
+        SELECT
+        COALESCE(NULLIF(TRIM(mood), ''), '未知') AS mood,
+        SUM(amount) AS amount,
+        COUNT(*) AS bill_count
+        FROM bills
+        WHERE user_id = #{userId}
+        AND transaction_type = 'EXPENSE'
+        AND transaction_date &gt;= #{startDate}
+        AND transaction_date &lt; #{endDate}
+        GROUP BY COALESCE(NULLIF(TRIM(mood), ''), '未知')
+        ORDER BY amount DESC, mood ASC
+    </select>
+    <!-- 将月度趋势汇总映射到内部查询对象。 -->
+    <resultMap id="MonthlyTrendQueryResultMap"
+               type="com.xiaoya.accounting.dto.MonthlyTrendQueryResult">
+        <result property="month" column="month_value"/>
+        <result property="income" column="income"/>
+        <result property="expense" column="expense"/>
+        <result property="billCount" column="bill_count"/>
+    </resultMap>
+    <!-- 按月份汇总当前用户的收入、支出和账单数量。 -->
+    <select id="selectMonthlyTrend"
+            resultMap="MonthlyTrendQueryResultMap">
+        SELECT
+        DATE_FORMAT(transaction_date, '%Y-%m') AS month_value,
+        COALESCE(
+        SUM(
+        CASE
+        WHEN transaction_type = 'INCOME'
+        THEN amount
+        ELSE 0
+        END
+        ),
+        0.00
+        ) AS income,
+        COALESCE(
+        SUM(
+        CASE
+        WHEN transaction_type = 'EXPENSE'
+        THEN amount
+        ELSE 0
+        END
+        ),
+        0.00
+        ) AS expense,
+        COUNT(*) AS bill_count
+        FROM bills
+        WHERE user_id = #{userId}
+        AND transaction_date &gt;= #{startDate}
+        AND transaction_date &lt; #{endDate}
+        GROUP BY DATE_FORMAT(transaction_date, '%Y-%m')
+        ORDER BY month_value ASC
+    </select>
 </mapper>

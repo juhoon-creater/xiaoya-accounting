@@ -17,6 +17,7 @@
         <result property="mood" column="mood"/>
         <result property="createdAt" column="created_at"/>
         <result property="updatedAt" column="updated_at"/>
+        <result property="sourceType" column="source_type"/>
     </resultMap>
 
     <!-- 插入账单；主键由数据库生成并回填到 bill.id。 -->
@@ -32,7 +33,8 @@
         amount,
         transaction_date,
         remark,
-        mood
+        mood,
+        source_type
         ) VALUES (
         #{userId},
         #{categoryId},
@@ -40,7 +42,8 @@
         #{amount},
         #{transactionDate},
         #{remark},
-        #{mood}
+        #{mood},
+        #{sourceType}
         )
     </insert>
 
@@ -55,6 +58,7 @@
         transaction_date,
         remark,
         mood,
+        source_type,
         created_at,
         updated_at
         FROM bills
@@ -74,6 +78,8 @@
         <result property="mood" column="mood"/>
         <result property="createdAt" column="created_at"/>
         <result property="updatedAt" column="updated_at"/>
+        <result property="categorySystem" column="category_system"/>
+        <result property="sourceType" column="source_type"/>
     </resultMap>
 
     <!-- 用户 ID 条件始终生效，可选筛选条件只在传入时加入。 -->
@@ -83,10 +89,12 @@
         b.transaction_type,
         b.category_id,
         c.name AS category_name,
+        (c.owner_user_id = 0) AS category_system,
         b.amount,
         b.transaction_date,
         b.remark,
         b.mood,
+        b.source_type,
         b.created_at,
         b.updated_at
         FROM bills b
@@ -95,14 +103,25 @@
         <if test="startDate != null">
             AND b.transaction_date &gt;= #{startDate}
         </if>
+
         <if test="endDate != null">
-            AND b.transaction_date &lt; #{endDate}
+            AND b.transaction_date &lt;= #{endDate}
         </if>
         <if test="transactionType != null">
             AND b.transaction_type = #{transactionType}
         </if>
         <if test="categoryId != null">
             AND b.category_id = #{categoryId}
+        </if>
+        <if test="keyword != null">
+            AND (
+            INSTR(COALESCE(b.remark, ''), #{keyword}) &gt; 0
+            OR INSTR(c.name, #{keyword}) &gt; 0
+            )
+        </if>
+
+        <if test="sourceType != null">
+            AND b.source_type = #{sourceType}
         </if>
         ORDER BY b.transaction_date DESC, b.id DESC
     </select>
@@ -114,10 +133,12 @@
         b.transaction_type,
         b.category_id,
         c.name AS category_name,
+        (c.owner_user_id = 0) AS category_system,
         b.amount,
         b.transaction_date,
         b.remark,
         b.mood,
+        b.source_type,
         b.created_at,
         b.updated_at
         FROM bills b

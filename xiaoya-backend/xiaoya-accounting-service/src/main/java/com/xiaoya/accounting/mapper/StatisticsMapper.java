@@ -1,7 +1,9 @@
 package com.xiaoya.accounting.mapper;
 
 import com.xiaoya.accounting.dto.ExpenseCategoryQueryResult;
+import com.xiaoya.accounting.dto.ExpenseMoodQueryResult;
 import com.xiaoya.accounting.dto.MonthlyStatisticsQueryResult;
+import com.xiaoya.accounting.dto.MonthlyTrendQueryResult;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 
@@ -37,6 +39,31 @@ public interface StatisticsMapper {
      * @return 按支出金额降序排列的分类统计
      */
     List<ExpenseCategoryQueryResult> selectExpenseByCategory(
+            @Param("userId") Long userId,
+            @Param("startDate") LocalDate startDate,
+            @Param("endDate") LocalDate endDate
+    );
+    /**
+     * 查询当前用户指定月份按心情汇总的支出。
+     *
+     * @param userId 当前登录用户ID
+     * @param startDate 月初，包含
+     * @param endDate 下个月月初，不包含
+     * @return 按支出金额降序排列的心情统计
+     */
+    List<ExpenseMoodQueryResult> selectExpenseByMood(
+            @Param("userId") Long userId,
+            @Param("startDate") LocalDate startDate,
+            @Param("endDate") LocalDate endDate
+    );
+    /**
+     * 按月份汇总指定日期范围内的收入、支出和账单数量。
+     *
+     * @param userId 当前登录用户ID
+     * @param startDate 开始月份第一天，包含
+     * @param endDate 结束月份下个月第一天，不包含
+     */
+    List<MonthlyTrendQueryResult> selectMonthlyTrend(
             @Param("userId") Long userId,
             @Param("startDate") LocalDate startDate,
             @Param("endDate") LocalDate endDate

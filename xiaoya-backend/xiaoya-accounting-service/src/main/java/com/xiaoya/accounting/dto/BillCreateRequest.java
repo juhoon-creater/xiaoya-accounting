@@ -46,4 +46,10 @@ public class BillCreateRequest {
 
     /** 心情标签可选；未选择时允许不传。 */
     private String mood;
+    /** 账单来源；未提供时默认为手动记账。 */
+    @Pattern(
+            regexp = "^(MANUAL|AI_TEXT|AI_VOICE|AI_RECEIPT)$",
+            message = "账单来源不合法"
+    )
+    private String sourceType = "MANUAL";
 }

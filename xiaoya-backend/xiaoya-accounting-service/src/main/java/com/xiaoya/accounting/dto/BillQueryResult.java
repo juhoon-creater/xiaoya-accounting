@@ -27,6 +27,8 @@ public class BillQueryResult {
 
     /** 关联 categories 表查询得到的分类名称。 */
     private String categoryName;
+    /** 分类是否为系统分类。 */
+    private Boolean categorySystem;
 
     /** 账单金额。 */
     private BigDecimal amount;
@@ -45,4 +47,6 @@ public class BillQueryResult {
 
     /** 最近更新时间，数据库 DATETIME 不包含时区。 */
     private LocalDateTime updatedAt;
+    /** 账单来源。 */
+    private String sourceType;
 }

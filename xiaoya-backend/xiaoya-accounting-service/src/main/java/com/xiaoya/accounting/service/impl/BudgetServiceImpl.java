@@ -5,6 +5,7 @@ import com.xiaoya.accounting.dto.BudgetMonthResponse;
 import com.xiaoya.accounting.dto.CategoryBudgetResponse;
 import com.xiaoya.accounting.dto.CategoryBudgetSetRequest;
 import com.xiaoya.accounting.entity.Category;
+import com.xiaoya.accounting.exception.InvalidCategoryException;
 import com.xiaoya.accounting.exception.InvalidParameterException;
 import com.xiaoya.accounting.mapper.BudgetMapper;
 import com.xiaoya.accounting.mapper.CategoryMapper;
@@ -107,6 +108,8 @@ public class BudgetServiceImpl implements BudgetService {
             categoryResponses.add(new CategoryBudgetResponse(
                     result.getCategoryId(),
                     result.getCategoryName(),
+                    result.getSystem(),
+                    result.getActive(),
                     formatAmount(categoryBudget),
                     formatAmount(categoryUsed),
                     formatAmount(categoryRemaining),
@@ -148,7 +151,10 @@ public class BudgetServiceImpl implements BudgetService {
 
         // 先确认分类存在、启用，并且属于支出分类。
 
-        Category category = categoryMapper.selectActiveById(categoryId);
+        Category category = categoryMapper.selectActiveAvailableById(
+                categoryId,
+                userId
+        );
         if (category == null || !"EXPENSE".equals(category.getType())) {
             throw new InvalidParameterException(
                     "categoryId 必须是已启用的支出分类"
@@ -204,11 +210,14 @@ public class BudgetServiceImpl implements BudgetService {
             Long categoryId) {
 
         // 只允许清除已启用的支出分类预算。
-        Category category = categoryMapper.selectActiveById(categoryId);
+        Category category = categoryMapper.selectAvailableById(categoryId, userId);
         if (category == null || !"EXPENSE".equals(category.getType())) {
-            throw new InvalidParameterException(
-                    "categoryId 必须是已启用的支出分类"
+            log.warn(
+                    "清除分类预算失败：分类无效，userId={}, categoryId={}",
+                    userId,
+                    categoryId
             );
+            throw new InvalidCategoryException();
         }
 
         // 校验月份格式，并转换为数据库使用的该月第一天。

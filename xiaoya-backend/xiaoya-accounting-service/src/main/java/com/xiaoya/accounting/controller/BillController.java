@@ -1,10 +1,7 @@
 package com.xiaoya.accounting.controller;
 
 import com.xiaoya.accounting.common.ApiResponse;
-import com.xiaoya.accounting.dto.BillCreateRequest;
-import com.xiaoya.accounting.dto.BillCreateResponse;
-import com.xiaoya.accounting.dto.BillPageQueryRequest;
-import com.xiaoya.accounting.dto.BillPageResponse;
+import com.xiaoya.accounting.dto.*;
 import com.xiaoya.accounting.service.BillService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -83,7 +80,7 @@ public class BillController {
     public ApiResponse<BillCreateResponse> updateBill(
             @RequestHeader("X-User-Id") Long userId,
             @PathVariable("billId") Long billId,
-            @Valid @RequestBody BillCreateRequest request) {
+            @Valid @RequestBody BillUpdateRequest request) {
 
         BillCreateResponse response =
                 billService.updateBill(userId, billId, request);

@@ -31,4 +31,6 @@ public class MonthlyStatisticsResponse {
 
     /** 当月有支出的分类统计。 */
     private List<ExpenseCategoryStatisticsResponse> expenseByCategory;
+    /** 当月按消费心情汇总的支出统计。 */
+    private List<ExpenseMoodStatisticsResponse> expenseByMood;
 }

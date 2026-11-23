@@ -11,16 +11,21 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 @AllArgsConstructor
 public class CategoryResponse {
-
     /** 分类 ID。 */
     private Long id;
 
     /** 分类名称。 */
     private String name;
 
-    /** 分类类型：EXPENSE 或 INCOME。 */
+    /** 收支类型：EXPENSE 或 INCOME。 */
     private String type;
 
-    /** 前端显示顺序。 */
+    /** true 表示系统分类，false 表示用户自定义分类。 */
+    private Boolean system;
+
+    /** 分类是否启用。 */
+    private Boolean active;
+
+    /** 分类显示顺序。 */
     private Integer sortOrder;
 }

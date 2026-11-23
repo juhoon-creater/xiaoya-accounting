@@ -26,6 +26,8 @@ public class BillCreateResponse {
 
     /** 分类显示名称，来自 categories 表，不是 bills 表字段。 */
     private String categoryName;
+    /** true表示系统分类，false表示用户自定义分类。 */
+    private Boolean categorySystem;
 
     /** 金额以字符串形式返回，符合接口文档约定。 */
     private String amount;
@@ -38,6 +40,8 @@ public class BillCreateResponse {
 
     /** 心情标签；未填写时为 null。 */
     private String mood;
+    /** 账单创建来源。 */
+    private String sourceType;
 
     /** 创建时间，响应中包含时区偏移，例如 +08:00。 */
     private OffsetDateTime createdAt;

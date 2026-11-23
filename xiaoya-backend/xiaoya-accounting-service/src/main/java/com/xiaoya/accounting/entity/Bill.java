@@ -39,6 +39,8 @@ public class Bill {
 
     /** 心情标签，可为空。 */
     private String mood;
+    /** 账单来源：MANUAL、AI_TEXT、AI_VOICE或AI_RECEIPT。 */
+    private String sourceType;
 
     /** 账单创建时间。 */
     private LocalDateTime createdAt;
