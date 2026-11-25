@@ -49,6 +49,12 @@ spring:
           uri: lb://xiaoya-user-service
           predicates:
             - Path=/uploads/avatars/**
+        - id: accounting-savings-route
+          uri: lb://xiaoya-accounting-service
+          predicates:
+            - Path=/api/savings/**
+          filters:
+            - StripPrefix=1
 
 xiaoya:
   jwt:

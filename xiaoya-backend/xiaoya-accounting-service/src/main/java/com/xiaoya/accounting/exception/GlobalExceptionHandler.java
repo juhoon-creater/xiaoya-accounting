@@ -166,4 +166,71 @@ public class GlobalExceptionHandler {
                         "INVALID_CATEGORY"
                 ));
     }
+    /**
+     * 处理存钱目标不存在或无权访问。
+     */
+    @ExceptionHandler(SavingsGoalNotFoundException.class)
+    public ResponseEntity<ApiErrorResponse> handleSavingsGoalNotFound(
+            SavingsGoalNotFoundException exception) {
+
+        log.warn("存钱目标操作失败：目标不存在或无权访问");
+
+        return ResponseEntity
+                .status(HttpStatus.NOT_FOUND)
+                .body(ApiErrorResponse.failure(
+                        exception.getMessage(),
+                        "SAVINGS_GOAL_NOT_FOUND"
+                ));
+    }
+
+    /**
+     * 处理存钱记录不存在或无权访问。
+     */
+    @ExceptionHandler(SavingsRecordNotFoundException.class)
+    public ResponseEntity<ApiErrorResponse> handleSavingsRecordNotFound(
+            SavingsRecordNotFoundException exception) {
+
+        log.warn("存钱记录操作失败：记录不存在或无权访问");
+
+        return ResponseEntity
+                .status(HttpStatus.NOT_FOUND)
+                .body(ApiErrorResponse.failure(
+                        exception.getMessage(),
+                        "SAVINGS_RECORD_NOT_FOUND"
+                ));
+    }
+
+    /**
+     * 处理取出后余额将小于零的业务错误。
+     */
+    @ExceptionHandler(InsufficientSavingsBalanceException.class)
+    public ResponseEntity<ApiErrorResponse> handleInsufficientSavingsBalance(
+            InsufficientSavingsBalanceException exception) {
+
+        log.warn("存钱记录操作失败：取出金额超过当前已存金额");
+
+        return ResponseEntity
+                .status(HttpStatus.BAD_REQUEST)
+                .body(ApiErrorResponse.failure(
+                        exception.getMessage(),
+                        "INSUFFICIENT_SAVINGS_BALANCE"
+                ));
+    }
+
+    /**
+     * 处理目标当前状态不允许执行操作的冲突。
+     */
+    @ExceptionHandler(SavingsGoalStatusConflictException.class)
+    public ResponseEntity<ApiErrorResponse> handleSavingsGoalStatusConflict(
+            SavingsGoalStatusConflictException exception) {
+
+        log.warn("存钱目标操作失败：{}", exception.getMessage());
+
+        return ResponseEntity
+                .status(HttpStatus.CONFLICT)
+                .body(ApiErrorResponse.failure(
+                        exception.getMessage(),
+                        "SAVINGS_GOAL_STATUS_CONFLICT"
+                ));
+    }
 }

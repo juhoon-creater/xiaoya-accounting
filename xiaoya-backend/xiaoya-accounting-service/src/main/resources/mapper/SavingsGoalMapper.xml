@@ -1,0 +1,146 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.xiaoya.accounting.mapper.SavingsGoalMapper">
+
+    <!-- 将数据库字段映射到 SavingsGoal 的 Java 属性。 -->
+    <resultMap id="SavingsGoalResultMap"
+               type="com.xiaoya.accounting.entity.SavingsGoal">
+        <id property="id" column="id"/>
+        <result property="userId" column="user_id"/>
+        <result property="name" column="name"/>
+        <result property="targetAmount" column="target_amount"/>
+        <result property="startDate" column="start_date"/>
+        <result property="targetDate" column="target_date"/>
+        <result property="status" column="status"/>
+        <result property="remark" column="remark"/>
+        <result property="completedAt" column="completed_at"/>
+        <result property="deletedAt" column="deleted_at"/>
+        <result property="createdAt" column="created_at"/>
+        <result property="updatedAt" column="updated_at"/>
+    </resultMap>
+
+    <!-- 公共字段列表，避免多个查询重复书写。 -->
+    <sql id="SavingsGoalColumns">
+        id,
+        user_id,
+        name,
+        target_amount,
+        start_date,
+        target_date,
+        status,
+        remark,
+        completed_at,
+        deleted_at,
+        created_at,
+        updated_at
+    </sql>
+
+    <!-- 新增目标，并把自增 ID 回填到 goal.id。 -->
+    <insert id="insert"
+            useGeneratedKeys="true"
+            keyProperty="id"
+            keyColumn="id">
+        INSERT INTO savings_goals (
+        user_id,
+        name,
+        target_amount,
+        start_date,
+        target_date,
+        status,
+        remark,
+        completed_at,
+        deleted_at,
+        created_at,
+        updated_at
+        )
+        VALUES (
+        #{userId},
+        #{name},
+        #{targetAmount},
+        #{startDate},
+        #{targetDate},
+        #{status},
+        #{remark},
+        #{completedAt},
+        #{deletedAt},
+        #{createdAt},
+        #{updatedAt}
+        )
+    </insert>
+
+    <!-- 只查询当前用户且没有被软删除的目标。 -->
+    <select id="selectByIdAndUserId"
+            resultMap="SavingsGoalResultMap">
+        SELECT
+        <include refid="SavingsGoalColumns"/>
+        FROM savings_goals
+        WHERE id = #{goalId}
+        AND user_id = #{userId}
+        AND deleted_at IS NULL
+    </select>
+
+<!--    /**-->
+<!--    * 查询并锁定当前用户的一项目标，包括已软删除目标。-->
+<!--    *-->
+<!--    * 存钱记录操作需要根据状态和删除时间决定是否允许执行。-->
+<!--    * 必须在事务中调用。-->
+<!--    */-->
+    <select id="selectByIdAndUserIdForUpdate"
+            resultMap="SavingsGoalResultMap">
+        SELECT
+        <include refid="SavingsGoalColumns"/>
+        FROM savings_goals
+        WHERE id = #{goalId}
+        AND user_id = #{userId}
+        FOR UPDATE
+    </select>
+
+    <!--
+        分页查询当前用户的未删除目标。
+        status 没有传入时查询全部状态。
+    -->
+    <select id="selectPageByStatus"
+            resultMap="SavingsGoalResultMap">
+        SELECT
+        <include refid="SavingsGoalColumns"/>
+        FROM savings_goals
+        WHERE user_id = #{userId}
+        AND deleted_at IS NULL
+        <if test="status != null">
+            AND status = #{status}
+        </if>
+        ORDER BY created_at DESC, id DESC
+    </select>
+
+    <!-- 修改目标，用户 ID 条件用于阻止修改其他用户的数据。 -->
+    <update id="updateByIdAndUserId">
+        UPDATE savings_goals
+        SET name = #{name},
+        target_amount = #{targetAmount},
+        start_date = #{startDate},
+        target_date = #{targetDate},
+        status = #{status},
+        remark = #{remark},
+        completed_at = #{completedAt},
+        updated_at = #{updatedAt}
+        WHERE id = #{id}
+        AND user_id = #{userId}
+        AND deleted_at IS NULL
+    </update>
+
+    <!--
+        软删除目标，只填写删除时间。
+        AND deleted_at IS NULL 使重复删除返回 0 行。
+    -->
+    <update id="softDeleteByIdAndUserId">
+        UPDATE savings_goals
+        SET deleted_at = #{deletedAt},
+        updated_at = #{deletedAt}
+        WHERE id = #{goalId}
+        AND user_id = #{userId}
+        AND deleted_at IS NULL
+    </update>
+</mapper>

@@ -1,0 +1,135 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.xiaoya.accounting.mapper.SavingsRecordMapper">
+
+    <!-- 将数据库字段映射到 SavingsRecord 的 Java 属性。 -->
+    <resultMap id="SavingsRecordResultMap"
+               type="com.xiaoya.accounting.entity.SavingsRecord">
+        <id property="id" column="id"/>
+        <result property="goalId" column="goal_id"/>
+        <result property="userId" column="user_id"/>
+        <result property="recordType" column="record_type"/>
+        <result property="amount" column="amount"/>
+        <result property="recordDate" column="record_date"/>
+        <result property="remark" column="remark"/>
+        <result property="createdAt" column="created_at"/>
+        <result property="updatedAt" column="updated_at"/>
+    </resultMap>
+
+    <!-- 公共字段列表。 -->
+    <sql id="SavingsRecordColumns">
+        id,
+        goal_id,
+        user_id,
+        record_type,
+        amount,
+        record_date,
+        remark,
+        created_at,
+        updated_at
+    </sql>
+
+    <!-- 新增存钱记录，并将数据库生成的 ID 回填到 record.id。 -->
+    <insert id="insert"
+            useGeneratedKeys="true"
+            keyProperty="id"
+            keyColumn="id">
+        INSERT INTO savings_records (
+        goal_id,
+        user_id,
+        record_type,
+        amount,
+        record_date,
+        remark,
+        created_at,
+        updated_at
+        )
+        VALUES (
+        #{goalId},
+        #{userId},
+        #{recordType},
+        #{amount},
+        #{recordDate},
+        #{remark},
+        #{createdAt},
+        #{updatedAt}
+        )
+    </insert>
+
+    <!--
+        同时限制记录、目标和用户。
+        即使修改 URL，也不能查询其他用户的记录。
+    -->
+    <select id="selectByIdAndGoalAndUser"
+            resultMap="SavingsRecordResultMap">
+        SELECT
+        <include refid="SavingsRecordColumns"/>
+        FROM savings_records
+        WHERE id = #{recordId}
+        AND goal_id = #{goalId}
+        AND user_id = #{userId}
+    </select>
+
+    <!--
+        查询指定目标的记录。
+        排序规则严格按照接口文档 9.7。
+    -->
+    <select id="selectPageByGoalAndUser"
+            resultMap="SavingsRecordResultMap">
+        SELECT
+        <include refid="SavingsRecordColumns"/>
+        FROM savings_records
+        WHERE goal_id = #{goalId}
+        AND user_id = #{userId}
+        ORDER BY record_date DESC, id DESC
+    </select>
+
+    <!--
+        当前已存金额 = 存入总额 - 取出总额。
+        没有记录时使用 COALESCE 返回 0，而不是 null。
+    -->
+    <select id="sumSavedAmount"
+            resultType="java.math.BigDecimal">
+        SELECT COALESCE(
+        SUM(
+        CASE
+        WHEN record_type = 'DEPOSIT' THEN amount
+        WHEN record_type = 'WITHDRAWAL' THEN -amount
+        ELSE 0
+        END
+        ),
+        0
+        )
+        FROM savings_records
+        WHERE goal_id = #{goalId}
+        AND user_id = #{userId}
+    </select>
+
+    <!-- 修改当前用户指定目标下的记录。 -->
+    <update id="updateByIdAndGoalAndUser">
+        UPDATE savings_records
+        SET record_type = #{recordType},
+        amount = #{amount},
+        record_date = #{recordDate},
+        remark = #{remark},
+        updated_at = #{updatedAt}
+        WHERE id = #{id}
+        AND goal_id = #{goalId}
+        AND user_id = #{userId}
+    </update>
+
+    <!--
+        存钱记录允许物理删除。
+        删除记录后，Service 会重新汇总目标金额和进度。
+    -->
+    <delete id="deleteByIdAndGoalAndUser">
+        DELETE FROM savings_records
+        WHERE id = #{recordId}
+        AND goal_id = #{goalId}
+        AND user_id = #{userId}
+    </delete>
+
+</mapper>
