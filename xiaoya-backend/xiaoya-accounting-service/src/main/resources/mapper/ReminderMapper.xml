@@ -1,0 +1,188 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.xiaoya.accounting.mapper.ReminderMapper">
+
+    <!-- 将数据库字段映射到 Reminder 的 Java 属性。 -->
+    <resultMap id="ReminderResultMap"
+               type="com.xiaoya.accounting.entity.Reminder">
+        <id property="id" column="id"/>
+        <result property="userId" column="user_id"/>
+        <result property="reminderType" column="reminder_type"/>
+        <result property="title" column="title"/>
+        <result property="amount" column="amount"/>
+        <result property="nextDueDate" column="next_due_date"/>
+        <result property="remindDaysBefore" column="remind_days_before"/>
+        <result property="remindTime" column="remind_time"/>
+        <result property="repeatType" column="repeat_type"/>
+        <result property="status" column="status"/>
+        <result property="remark" column="remark"/>
+        <result property="lastTriggeredAt" column="last_triggered_at"/>
+        <result property="deletedAt" column="deleted_at"/>
+        <result property="createdAt" column="created_at"/>
+        <result property="updatedAt" column="updated_at"/>
+    </resultMap>
+
+    <!-- 公共字段列表，避免多个查询重复书写。 -->
+    <sql id="ReminderColumns">
+        id,
+        user_id,
+        reminder_type,
+        title,
+        amount,
+        next_due_date,
+        remind_days_before,
+        remind_time,
+        repeat_type,
+        status,
+        remark,
+        last_triggered_at,
+        deleted_at,
+        created_at,
+        updated_at
+    </sql>
+
+    <!-- 新增提醒，并回填自增主键。 -->
+    <insert id="insert"
+            useGeneratedKeys="true"
+            keyProperty="id"
+            keyColumn="id">
+        INSERT INTO reminders (
+        user_id,
+        reminder_type,
+        title,
+        amount,
+        next_due_date,
+        remind_days_before,
+        remind_time,
+        repeat_type,
+        status,
+        remark,
+        last_triggered_at,
+        deleted_at,
+        created_at,
+        updated_at
+        )
+        VALUES (
+        #{userId},
+        #{reminderType},
+        #{title},
+        #{amount},
+        #{nextDueDate},
+        #{remindDaysBefore},
+        #{remindTime},
+        #{repeatType},
+        #{status},
+        #{remark},
+        #{lastTriggeredAt},
+        #{deletedAt},
+        #{createdAt},
+        #{updatedAt}
+        )
+    </insert>
+
+    <!-- 查询当前用户的一项未删除提醒。 -->
+    <select id="selectByIdAndUserId"
+            resultMap="ReminderResultMap">
+        SELECT
+        <include refid="ReminderColumns"/>
+        FROM reminders
+        WHERE id = #{reminderId}
+        AND user_id = #{userId}
+        AND deleted_at IS NULL
+    </select>
+
+    <!-- 修改或删除前锁定提醒行，避免并发操作。 -->
+    <select id="selectByIdAndUserIdForUpdate"
+            resultMap="ReminderResultMap">
+        SELECT
+        <include refid="ReminderColumns"/>
+        FROM reminders
+        WHERE id = #{reminderId}
+        AND user_id = #{userId}
+        AND deleted_at IS NULL
+        FOR UPDATE
+    </select>
+
+    <!-- 按状态和提醒类型分页查询，筛选条件均为可选。 -->
+    <select id="selectPageByCondition"
+            resultMap="ReminderResultMap">
+        SELECT
+        <include refid="ReminderColumns"/>
+        FROM reminders
+        WHERE user_id = #{userId}
+        AND deleted_at IS NULL
+
+        <if test="status != null">
+            AND status = #{status}
+        </if>
+
+        <if test="reminderType != null">
+            AND reminder_type = #{reminderType}
+        </if>
+
+        ORDER BY next_due_date ASC, id ASC
+    </select>
+
+    <!-- 修改提醒；不允许修改所属用户、创建时间和删除时间。 -->
+    <update id="updateByIdAndUserId">
+        UPDATE reminders
+        SET reminder_type = #{reminderType},
+        title = #{title},
+        amount = #{amount},
+        next_due_date = #{nextDueDate},
+        remind_days_before = #{remindDaysBefore},
+        remind_time = #{remindTime},
+        repeat_type = #{repeatType},
+        status = #{status},
+        remark = #{remark},
+        last_triggered_at = #{lastTriggeredAt},
+        updated_at = #{updatedAt}
+        WHERE id = #{id}
+        AND user_id = #{userId}
+        AND deleted_at IS NULL
+    </update>
+
+    <!-- 软删除提醒，保留历史数据。 -->
+    <update id="softDeleteByIdAndUserId">
+        UPDATE reminders
+        SET deleted_at = #{deletedAt},
+        updated_at = #{deletedAt}
+        WHERE id = #{reminderId}
+        AND user_id = #{userId}
+        AND deleted_at IS NULL
+    </update>
+    <!--
+    查询已经达到提醒时间的有效提醒。
+    实际提醒时间 = 到期日期 - 提前天数 + 提醒时间。
+    每次最多取 100 条，避免一次处理过多数据。
+-->
+    <select id="selectDueReminderIds"
+            resultType="java.lang.Long">
+        SELECT id
+        FROM reminders
+        WHERE status = 'ACTIVE'
+        AND deleted_at IS NULL
+        AND DATE_SUB(
+        TIMESTAMP(next_due_date, remind_time),
+        INTERVAL remind_days_before DAY
+        ) &lt;= #{now}
+        ORDER BY next_due_date ASC, id ASC
+        LIMIT 100
+    </select>
+    <!--
+    定时任务根据数据库筛选出的 ID 锁定提醒。
+    FOR UPDATE 保证同一条提醒同一时刻只被一个事务处理。
+-->
+    <select id="selectByIdForUpdate"
+            resultMap="ReminderResultMap">
+        SELECT
+        <include refid="ReminderColumns"/>
+        FROM reminders
+        WHERE id = #{reminderId}
+        FOR UPDATE
+    </select>
+
+</mapper>

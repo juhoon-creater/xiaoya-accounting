@@ -1,5 +1,6 @@
 package com.xiaoya.accounting.mapper;
 
+import com.xiaoya.accounting.dto.BudgetAlertQueryResult;
 import com.xiaoya.accounting.dto.BudgetCategoryQueryResult;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
@@ -113,5 +114,20 @@ public interface BudgetMapper {
     int deleteCategoryBudget(
             @Param("monthlyBudgetId") Long monthlyBudgetId,
             @Param("categoryId") Long categoryId
+    );
+    /**
+     * 查询指定月份所有用户已经设置的分类预算及实际支出。
+     *
+     * 定时任务使用该结果判断是否需要生成预算预警或超支通知。
+     *
+     * @param budgetMonth 月份第一天
+     * @param startDate 月份第一天，包含
+     * @param endDate 下个月第一天，不包含
+     * @return 所有需要参与预算检查的分类预算
+     */
+    List<BudgetAlertQueryResult> selectBudgetAlertCandidates(
+            @Param("budgetMonth") LocalDate budgetMonth,
+            @Param("startDate") LocalDate startDate,
+            @Param("endDate") LocalDate endDate
     );
 }

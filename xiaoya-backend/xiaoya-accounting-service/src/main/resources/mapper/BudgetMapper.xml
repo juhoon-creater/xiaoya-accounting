@@ -138,5 +138,41 @@
         WHERE monthly_budget_id = #{monthlyBudgetId}
         AND category_id = #{categoryId}
     </delete>
-
+    <!--
+        查询指定月份所有用户已设置的分类预算和实际支出。
+        预算金额必须大于 0，没有支出时按 0 处理。
+    -->
+    <select id="selectBudgetAlertCandidates"
+            resultType="com.xiaoya.accounting.dto.BudgetAlertQueryResult">
+        SELECT
+        mb.id AS monthly_budget_id,
+        cb.id AS category_budget_id,
+        mb.user_id,
+        mb.budget_month,
+        cb.category_id,
+        c.name AS category_name,
+        cb.amount AS budget_amount,
+        COALESCE(SUM(b.amount), 0.00) AS used_amount
+        FROM monthly_budgets mb
+        INNER JOIN category_budgets cb
+        ON cb.monthly_budget_id = mb.id
+        INNER JOIN categories c
+        ON c.id = cb.category_id
+        LEFT JOIN bills b
+        ON b.user_id = mb.user_id
+        AND b.category_id = cb.category_id
+        AND b.transaction_type = 'EXPENSE'
+        AND b.transaction_date &gt;= #{startDate}
+        AND b.transaction_date &lt; #{endDate}
+        WHERE mb.budget_month = #{budgetMonth}
+        AND cb.amount &gt; 0
+        GROUP BY
+        mb.id,
+        mb.user_id,
+        mb.budget_month,
+        cb.category_id,
+        c.name,
+        cb.amount,
+        cb.id
+    </select>
 </mapper>

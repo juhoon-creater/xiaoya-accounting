@@ -1,5 +1,6 @@
 package com.xiaoya.accounting.mapper;
 
+import com.xiaoya.accounting.dto.SavingsAlertQueryResult;
 import com.xiaoya.accounting.entity.SavingsGoal;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
@@ -64,4 +65,12 @@ public interface SavingsGoalMapper {
             @Param("userId") Long userId,
             @Param("deletedAt") LocalDateTime deletedAt
     );
+    /**
+     * 查询需要参与存钱通知检查的进行中目标。
+     *
+     * 只返回 ACTIVE、未删除且尚未存够的目标。
+     *
+     * @return 存钱通知候选目标
+     */
+    List<SavingsAlertQueryResult> selectSavingsAlertCandidates();
 }

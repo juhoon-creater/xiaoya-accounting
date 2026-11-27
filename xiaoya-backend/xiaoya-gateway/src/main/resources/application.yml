@@ -55,6 +55,18 @@ spring:
             - Path=/api/savings/**
           filters:
             - StripPrefix=1
+        - id: accounting-reminder-route
+          uri: lb://xiaoya-accounting-service
+          predicates:
+            - Path=/api/reminders,/api/reminders/**
+          filters:
+            - StripPrefix=1
+        - id: accounting-notification-route
+          uri: lb://xiaoya-accounting-service
+          predicates:
+            - Path=/api/notifications,/api/notifications/**
+          filters:
+            - StripPrefix=1
 
 xiaoya:
   jwt:

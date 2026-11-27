@@ -233,4 +233,36 @@ public class GlobalExceptionHandler {
                         "SAVINGS_GOAL_STATUS_CONFLICT"
                 ));
     }
+    /**
+     * 处理提醒不存在或无权访问。
+     */
+    @ExceptionHandler(ReminderNotFoundException.class)
+    public ResponseEntity<ApiErrorResponse> handleReminderNotFound(
+            ReminderNotFoundException exception) {
+
+        log.warn("提醒操作失败：提醒不存在或无权访问");
+
+        return ResponseEntity
+                .status(HttpStatus.NOT_FOUND)
+                .body(ApiErrorResponse.failure(
+                        exception.getMessage(),
+                        "REMINDER_NOT_FOUND"
+                ));
+    }
+    /**
+     * 处理通知不存在或无权访问。
+     */
+    @ExceptionHandler(NotificationNotFoundException.class)
+    public ResponseEntity<ApiErrorResponse> handleNotificationNotFound(
+            NotificationNotFoundException exception) {
+
+        log.warn("通知操作失败：通知不存在或无权访问");
+
+        return ResponseEntity
+                .status(HttpStatus.NOT_FOUND)
+                .body(ApiErrorResponse.failure(
+                        exception.getMessage(),
+                        "NOTIFICATION_NOT_FOUND"
+                ));
+    }
 }
