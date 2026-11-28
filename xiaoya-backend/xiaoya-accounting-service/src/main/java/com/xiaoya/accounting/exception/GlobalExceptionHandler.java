@@ -265,4 +265,23 @@ public class GlobalExceptionHandler {
                         "NOTIFICATION_NOT_FOUND"
                 ));
     }
+    /**
+     * 处理内部服务身份校验失败。
+     */
+    @ExceptionHandler(InternalAccessException.class)
+    public ResponseEntity<ApiErrorResponse> handleInternalAccess(
+            InternalAccessException exception) {
+
+        log.warn(
+                "内部接口鉴权失败，errorCode={}",
+                exception.getErrorCode()
+        );
+
+        return ResponseEntity
+                .status(exception.getStatus())
+                .body(ApiErrorResponse.failure(
+                        exception.getMessage(),
+                        exception.getErrorCode()
+                ));
+    }
 }

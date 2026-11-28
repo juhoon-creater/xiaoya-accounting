@@ -27,3 +27,6 @@ apollo:
   bootstrap:
     enabled: true
     namespaces: application
+xiaoya:
+  internal-service:
+    token: ${XIAOYA_INTERNAL_SERVICE_TOKEN}

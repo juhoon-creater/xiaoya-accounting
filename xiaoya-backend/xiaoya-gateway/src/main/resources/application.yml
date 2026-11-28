@@ -67,6 +67,12 @@ spring:
             - Path=/api/notifications,/api/notifications/**
           filters:
             - StripPrefix=1
+        - id: ai-service-route
+          uri: lb://xiaoya-ai-service
+          predicates:
+            - Path=/api/ai,/api/ai/**
+          filters:
+            - StripPrefix=1
 
 xiaoya:
   jwt:
