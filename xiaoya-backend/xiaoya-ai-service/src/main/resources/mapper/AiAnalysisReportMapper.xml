@@ -1,0 +1,95 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.xiaoya.ai.mapper.AiAnalysisReportMapper">
+
+    <!-- 数据库字段与Java实体属性的映射。 -->
+    <resultMap id="AiAnalysisReportResultMap"
+               type="com.xiaoya.ai.entity.AiAnalysisReport">
+        <id property="id" column="id"/>
+        <result property="userId" column="user_id"/>
+        <result property="reportType" column="report_type"/>
+        <result property="periodMonth" column="period_month"/>
+        <result property="savingsGoalId" column="savings_goal_id"/>
+        <result property="dataSnapshot" column="data_snapshot"/>
+        <result property="analysisContent" column="analysis_content"/>
+        <result property="suggestions" column="suggestions"/>
+        <result property="riskLevel" column="risk_level"/>
+        <result property="modelName" column="model_name"/>
+        <result property="promptVersion" column="prompt_version"/>
+        <result property="requestId" column="request_id"/>
+        <result property="createdAt" column="created_at"/>
+        <result property="updatedAt" column="updated_at"/>
+    </resultMap>
+
+    <!-- 公共字段列表，避免多个查询重复书写。 -->
+    <sql id="ReportColumns">
+        id, user_id, report_type, period_month,
+        savings_goal_id, data_snapshot, analysis_content,
+        suggestions, risk_level, model_name,
+        prompt_version, request_id, created_at, updated_at
+    </sql>
+
+    <!-- 保存报告，自增主键回填到report.id。 -->
+    <insert id="insert"
+            useGeneratedKeys="true"
+            keyProperty="id"
+            keyColumn="id">
+        INSERT INTO ai_analysis_reports (
+        user_id, report_type, period_month,
+        savings_goal_id, data_snapshot,
+        analysis_content, suggestions, risk_level,
+        model_name, prompt_version, request_id
+        )
+        VALUES (
+        #{userId}, #{reportType}, #{periodMonth},
+        #{savingsGoalId}, #{dataSnapshot},
+        #{analysisContent}, #{suggestions}, #{riskLevel},
+        #{modelName}, #{promptVersion}, #{requestId}
+        )
+    </insert>
+
+    <!-- 用于实现同一个requestId重复请求返回原报告。 -->
+    <select id="selectByRequestIdAndUserId"
+            resultMap="AiAnalysisReportResultMap">
+        SELECT <include refid="ReportColumns"/>
+        FROM ai_analysis_reports
+        WHERE request_id = #{requestId}
+        AND user_id = #{userId}
+        LIMIT 1
+    </select>
+
+    <!-- 详情查询必须同时限制当前用户。 -->
+    <select id="selectByIdAndUserId"
+            resultMap="AiAnalysisReportResultMap">
+        SELECT <include refid="ReportColumns"/>
+        FROM ai_analysis_reports
+        WHERE id = #{reportId}
+        AND user_id = #{userId}
+    </select>
+
+    <!-- 报告类型和月份都是可选筛选条件。 -->
+    <select id="selectPage"
+            resultMap="AiAnalysisReportResultMap">
+        SELECT <include refid="ReportColumns"/>
+        FROM ai_analysis_reports
+        WHERE user_id = #{userId}
+        <if test="reportType != null and reportType != ''">
+            AND report_type = #{reportType}
+        </if>
+        <if test="periodMonth != null">
+            AND period_month = #{periodMonth}
+        </if>
+        ORDER BY created_at DESC, id DESC
+    </select>
+
+    <!-- 物理删除报告，不影响任何账单或存钱数据。 -->
+    <delete id="deleteByIdAndUserId">
+        DELETE FROM ai_analysis_reports
+        WHERE id = #{reportId}
+        AND user_id = #{userId}
+    </delete>
+
+</mapper>

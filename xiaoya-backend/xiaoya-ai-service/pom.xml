@@ -84,18 +84,18 @@
             <artifactId>tika-core</artifactId>
             <version>3.2.3</version>
         </dependency>
-
-        <!-- MP3、M4A、WAV、AAC 等具体解析器 -->
-        <dependency>
-            <groupId>org.apache.tika</groupId>
-            <artifactId>tika-parsers-standard-package</artifactId>
-            <version>3.2.3</version>
-        </dependency>
+        
         <!-- 读取音频格式、时长等元数据 -->
         <dependency>
             <groupId>org.apache.tika</groupId>
             <artifactId>tika-parsers-standard-package</artifactId>
             <version>3.2.3</version>
+        </dependency>
+        <!-- 为普通MyBatis查询提供分页能力。 -->
+        <dependency>
+            <groupId>com.github.pagehelper</groupId>
+            <artifactId>pagehelper-spring-boot-starter</artifactId>
+            <version>2.1.0</version>
         </dependency>
     </dependencies>
 

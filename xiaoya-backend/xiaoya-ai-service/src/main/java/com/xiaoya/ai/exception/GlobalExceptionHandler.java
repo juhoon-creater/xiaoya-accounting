@@ -156,4 +156,21 @@ public class GlobalExceptionHandler {
                         "FILE_TOO_LARGE"
                 ));
     }
+    /**
+     * 处理报告不存在或不属于当前用户。
+     */
+    @ExceptionHandler(AiReportNotFoundException.class)
+    public ResponseEntity<ApiErrorResponse>
+    handleAiReportNotFoundException(
+            AiReportNotFoundException exception) {
+
+        log.warn("AI分析报告不存在或无权访问");
+
+        return ResponseEntity
+                .status(HttpStatus.NOT_FOUND)
+                .body(ApiErrorResponse.failure(
+                        exception.getMessage(),
+                        "AI_REPORT_NOT_FOUND"
+                ));
+    }
 }

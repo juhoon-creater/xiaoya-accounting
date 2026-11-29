@@ -30,11 +30,43 @@ public class MockLargeLanguageModelClient
                 userPrompt == null ? 0 : userPrompt.length()
         );
 
-        return """
+        if (systemPrompt != null
+                && systemPrompt.contains(
+                "财务分析报告生成助手")) {
+
+            return """
+            {
+              "analysisContent":
+                "本月支出整体平稳，请继续关注预算使用和存钱进度。",
+              "suggestions": [
                 {
-                  "status": "mock",
-                  "message": "模拟模型调用成功"
+                  "type": "SPENDING_CONTROL",
+                  "priority": "MEDIUM",
+                  "content": "优先检查支出占比较高的分类"
+                },
+                {
+                  "type": "SAVINGS_ADJUSTMENT",
+                  "priority": "LOW",
+                  "content": "按照当前建议金额持续存入"
                 }
-                """;
+              ],
+              "riskLevel": "LOW"
+            }
+            """;
+        }
+
+        return """
+        {
+          "transactionType": "EXPENSE",
+          "categoryId": 1,
+          "categoryName": "餐饮",
+          "amount": "30.00",
+          "transactionDate": "2026-11-28",
+          "remark": "模拟账单",
+          "mood": "平静",
+          "confidence": "0.95",
+          "warnings": []
+        }
+        """;
     }
 }
