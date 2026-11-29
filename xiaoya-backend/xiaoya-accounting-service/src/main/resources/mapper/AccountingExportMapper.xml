@@ -1,0 +1,137 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.xiaoya.accounting.mapper.AccountingExportMapper">
+
+    <!--
+        查询当前用户的账单。
+        日期参数为空时导出全部账单。
+    -->
+    <select id="selectBills"
+            resultType="com.xiaoya.accounting.dto.BillExportRow">
+        SELECT
+        b.id,
+        b.transaction_type,
+        b.category_id,
+        c.name AS category_name,
+        b.amount,
+        b.transaction_date,
+        b.remark,
+        b.mood,
+        b.source_type,
+        b.created_at,
+        b.updated_at
+        FROM bills b
+        INNER JOIN categories c
+        ON c.id = b.category_id
+        WHERE b.user_id = #{userId}
+
+        <if test="startDate != null">
+            AND b.transaction_date &gt;= #{startDate}
+        </if>
+
+        <if test="endDate != null">
+            AND b.transaction_date &lt;= #{endDate}
+        </if>
+
+        ORDER BY b.transaction_date ASC, b.id ASC
+    </select>
+
+    <!--
+        查询当前用户设置的分类预算。
+        一个月、一个分类对应CSV中的一行。
+    -->
+    <select id="selectBudgets"
+            resultType="com.xiaoya.accounting.dto.BudgetExportRow">
+        SELECT
+        mb.budget_month,
+        mb.total_amount AS total_budget_amount,
+        cb.category_id,
+        c.name AS category_name,
+        cb.amount AS category_budget_amount
+        FROM monthly_budgets mb
+        LEFT JOIN category_budgets cb
+        ON cb.monthly_budget_id = mb.id
+        LEFT JOIN categories c
+        ON c.id = cb.category_id
+        WHERE mb.user_id = #{userId}
+
+        <if test="startMonth != null">
+            AND mb.budget_month &gt;= #{startMonth}
+        </if>
+
+        <if test="endMonth != null">
+            AND mb.budget_month &lt;= #{endMonth}
+        </if>
+
+        ORDER BY
+        mb.budget_month ASC,
+        c.sort_order ASC,
+        cb.category_id ASC
+    </select>
+
+    <!--
+        导出当前用户的存钱目标，包括已经软删除的目标。
+        有日期范围时，只导出目标周期与查询范围有交集的目标。
+    -->
+    <select id="selectSavingsGoals"
+            resultType="com.xiaoya.accounting.dto.SavingsGoalExportRow">
+        SELECT
+        sg.id,
+        sg.name,
+        sg.target_amount,
+        sg.start_date,
+        sg.target_date,
+        sg.status,
+        sg.remark,
+        sg.completed_at,
+        sg.deleted_at,
+        sg.created_at,
+        sg.updated_at
+        FROM savings_goals sg
+        WHERE sg.user_id = #{userId}
+
+        <if test="startDate != null and endDate != null">
+            AND sg.start_date &lt;= #{endDate}
+            AND sg.target_date &gt;= #{startDate}
+        </if>
+
+        ORDER BY sg.created_at ASC, sg.id ASC
+    </select>
+
+    <!--
+        查询当前用户的存入和取出记录。
+        同时关联目标名称，便于用户阅读CSV。
+    -->
+    <select id="selectSavingsRecords"
+            resultType="com.xiaoya.accounting.dto.SavingsRecordExportRow">
+        SELECT
+        sr.id,
+        sr.goal_id,
+        sg.name AS goal_name,
+        sr.record_type,
+        sr.amount,
+        sr.record_date,
+        sr.remark,
+        sr.created_at,
+        sr.updated_at
+        FROM savings_records sr
+        INNER JOIN savings_goals sg
+        ON sg.id = sr.goal_id
+        AND sg.user_id = sr.user_id
+        WHERE sr.user_id = #{userId}
+
+        <if test="startDate != null">
+            AND sr.record_date &gt;= #{startDate}
+        </if>
+
+        <if test="endDate != null">
+            AND sr.record_date &lt;= #{endDate}
+        </if>
+
+        ORDER BY sr.record_date ASC, sr.id ASC
+    </select>
+
+</mapper>

@@ -73,6 +73,12 @@ spring:
             - Path=/api/ai,/api/ai/**
           filters:
             - StripPrefix=1
+        - id: accounting-export-route
+          uri: lb://xiaoya-accounting-service
+          predicates:
+            - Path=/api/exports/**
+          filters:
+            - StripPrefix=1
 
 xiaoya:
   jwt:

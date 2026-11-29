@@ -9,6 +9,7 @@ import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.validation.BindException;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
 
 /**
@@ -282,6 +283,26 @@ public class GlobalExceptionHandler {
                 .body(ApiErrorResponse.failure(
                         exception.getMessage(),
                         exception.getErrorCode()
+                ));
+    }
+    /**
+     * 处理URL查询参数的日期、数字等类型转换错误。
+     */
+    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+    public ResponseEntity<ApiErrorResponse>
+    handleTypeMismatch(
+            MethodArgumentTypeMismatchException exception) {
+
+        log.warn(
+                "请求参数类型转换失败，parameter={}",
+                exception.getName()
+        );
+
+        return ResponseEntity
+                .status(HttpStatus.BAD_REQUEST)
+                .body(ApiErrorResponse.failure(
+                        "请求参数格式不正确，日期格式必须为YYYY-MM-DD",
+                        "INVALID_PARAMETER"
                 ));
     }
 }
