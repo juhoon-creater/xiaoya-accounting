@@ -173,4 +173,21 @@ public class GlobalExceptionHandler {
                         "AI_REPORT_NOT_FOUND"
                 ));
     }
+    /**
+     * 处理聊天会话不存在或不属于当前用户。
+     */
+    @ExceptionHandler(AiChatSessionNotFoundException.class)
+    public ResponseEntity<ApiErrorResponse>
+    handleAiChatSessionNotFoundException(
+            AiChatSessionNotFoundException exception) {
+
+        log.warn("AI聊天会话不存在或无权访问");
+
+        return ResponseEntity
+                .status(HttpStatus.NOT_FOUND)
+                .body(ApiErrorResponse.failure(
+                        exception.getMessage(),
+                        "AI_CHAT_SESSION_NOT_FOUND"
+                ));
+    }
 }

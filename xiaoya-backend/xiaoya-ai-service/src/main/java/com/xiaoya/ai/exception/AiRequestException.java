@@ -78,4 +78,14 @@ public class AiRequestException extends RuntimeException {
                 "FILE_TYPE_NOT_SUPPORTED"
         );
     }
+    /**
+     * requestId已经被另一个聊天请求使用。
+     */
+    public static AiRequestException requestIdConflict() {
+        return new AiRequestException(
+                "requestId已被其他聊天请求使用，请生成新的requestId",
+                HttpStatus.CONFLICT,
+                "REQUEST_ID_CONFLICT"
+        );
+    }
 }

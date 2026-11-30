@@ -1,0 +1,96 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.xiaoya.ai.mapper.AiChatSessionMapper">
+
+    <!-- 会话表字段与Java实体属性的映射。 -->
+    <resultMap id="AiChatSessionResultMap"
+               type="com.xiaoya.ai.entity.AiChatSession">
+        <id property="id" column="id"/>
+        <result property="userId" column="user_id"/>
+        <result property="title" column="title"/>
+        <result property="lastMessageAt"
+                column="last_message_at"/>
+        <result property="createdAt" column="created_at"/>
+        <result property="updatedAt" column="updated_at"/>
+    </resultMap>
+
+    <!-- 公共会话字段。 -->
+    <sql id="SessionColumns">
+        id,
+        user_id,
+        title,
+        last_message_at,
+        created_at,
+        updated_at
+    </sql>
+
+    <!-- 新建会话并回填数据库生成的ID。 -->
+    <insert id="insert"
+            useGeneratedKeys="true"
+            keyProperty="id"
+            keyColumn="id">
+        INSERT INTO ai_chat_sessions (
+        user_id,
+        title
+        )
+        VALUES (
+        #{userId},
+        #{title}
+        )
+    </insert>
+
+    <!-- 查询当前用户的一项会话。 -->
+    <select id="selectByIdAndUserId"
+            resultMap="AiChatSessionResultMap">
+        SELECT
+        <include refid="SessionColumns"/>
+        FROM ai_chat_sessions
+        WHERE id = #{sessionId}
+        AND user_id = #{userId}
+    </select>
+
+    <!--
+        分页查询当前用户的会话。
+        最近有新消息的会话排在最前面。
+    -->
+    <select id="selectPageByUserId"
+            resultMap="AiChatSessionResultMap">
+        SELECT
+        <include refid="SessionColumns"/>
+        FROM ai_chat_sessions
+        WHERE user_id = #{userId}
+        ORDER BY last_message_at DESC, id DESC
+    </select>
+
+    <!--
+        一轮聊天成功后更新时间。
+        只有标题仍为“新对话”时才自动生成标题，
+        用户已经设置的标题不会被覆盖。
+    -->
+    <update id="updateAfterMessage">
+        UPDATE ai_chat_sessions
+        SET title = CASE
+        WHEN title = '新对话'
+        THEN #{generatedTitle}
+        ELSE title
+        END,
+        last_message_at = #{lastMessageAt},
+        updated_at = #{lastMessageAt}
+        WHERE id = #{sessionId}
+        AND user_id = #{userId}
+    </update>
+
+    <!--
+        删除会话。
+        ai_chat_messages通过外键ON DELETE CASCADE自动删除。
+    -->
+    <delete id="deleteByIdAndUserId">
+        DELETE FROM ai_chat_sessions
+        WHERE id = #{sessionId}
+        AND user_id = #{userId}
+    </delete>
+
+</mapper>

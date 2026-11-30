@@ -1,0 +1,147 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.xiaoya.ai.mapper.AiChatMessageMapper">
+
+    <!-- 消息表字段与Java实体属性的映射。 -->
+    <resultMap id="AiChatMessageResultMap"
+               type="com.xiaoya.ai.entity.AiChatMessage">
+        <id property="id" column="id"/>
+        <result property="sessionId" column="session_id"/>
+        <result property="userId" column="user_id"/>
+        <result property="role" column="role"/>
+        <result property="content" column="content"/>
+        <result property="requestId" column="request_id"/>
+        <result property="contextMonth"
+                column="context_month"/>
+        <result property="savingsGoalId"
+                column="savings_goal_id"/>
+        <result property="dataSnapshot"
+                column="data_snapshot"/>
+        <result property="modelName"
+                column="model_name"/>
+        <result property="promptVersion"
+                column="prompt_version"/>
+        <result property="createdAt"
+                column="created_at"/>
+    </resultMap>
+
+    <!-- 公共消息字段。 -->
+    <sql id="MessageColumns">
+        id,
+        session_id,
+        user_id,
+        role,
+        content,
+        request_id,
+        context_month,
+        savings_goal_id,
+        data_snapshot,
+        model_name,
+        prompt_version,
+        created_at
+    </sql>
+
+    <!--
+        保存一条消息。
+        用户消息与AI回复使用相同SQL，
+        但字段内容由业务层按照role分别设置。
+    -->
+    <insert id="insert"
+            useGeneratedKeys="true"
+            keyProperty="id"
+            keyColumn="id">
+        INSERT INTO ai_chat_messages (
+        session_id,
+        user_id,
+        role,
+        content,
+        request_id,
+        context_month,
+        savings_goal_id,
+        data_snapshot,
+        model_name,
+        prompt_version
+        )
+        VALUES (
+        #{sessionId},
+        #{userId},
+        #{role},
+        #{content},
+        #{requestId},
+        #{contextMonth},
+        #{savingsGoalId},
+        #{dataSnapshot},
+        #{modelName},
+        #{promptVersion}
+        )
+    </insert>
+
+    <!--
+        根据requestId查询已经完成的一轮对话。
+        USER消息排在ASSISTANT消息前面。
+    -->
+    <select id="selectRoundByRequestId"
+            resultMap="AiChatMessageResultMap">
+        SELECT
+        <include refid="MessageColumns"/>
+        FROM ai_chat_messages
+        WHERE user_id = #{userId}
+        AND request_id = #{requestId}
+        ORDER BY
+        CASE role
+        WHEN 'USER' THEN 1
+        WHEN 'ASSISTANT' THEN 2
+        ELSE 3
+        END,
+        id ASC
+    </select>
+
+    <!--
+        分页查询指定会话的消息。
+        同时限制session_id和user_id，防止读取其他用户消息。
+    -->
+    <select id="selectPageBySessionAndUser"
+            resultMap="AiChatMessageResultMap">
+        SELECT
+        <include refid="MessageColumns"/>
+        FROM ai_chat_messages
+        WHERE session_id = #{sessionId}
+        AND user_id = #{userId}
+        ORDER BY id ASC
+    </select>
+
+    <!--
+        先按ID倒序取得最近N条，
+        再按ID正序恢复正常聊天顺序。
+    -->
+    <select id="selectRecentMessages"
+            resultMap="AiChatMessageResultMap">
+        SELECT
+        recent.id,
+        recent.session_id,
+        recent.user_id,
+        recent.role,
+        recent.content,
+        recent.request_id,
+        recent.context_month,
+        recent.savings_goal_id,
+        recent.data_snapshot,
+        recent.model_name,
+        recent.prompt_version,
+        recent.created_at
+        FROM (
+        SELECT
+        <include refid="MessageColumns"/>
+        FROM ai_chat_messages
+        WHERE session_id = #{sessionId}
+        AND user_id = #{userId}
+        ORDER BY id DESC
+        LIMIT #{limit}
+        ) recent
+        ORDER BY recent.id ASC
+    </select>
+
+</mapper>
