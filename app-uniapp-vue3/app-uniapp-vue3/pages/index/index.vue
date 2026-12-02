@@ -1,8 +1,12 @@
 <template>
   <view class="page">
     <view class="heading">
+      <view class="login-brand">
+        <view class="login-logo">🌱</view>
+        <text class="brand-caption">小芽记账</text>
+      </view>
       <text class="title">小芽记账</text>
-      <text class="subtitle">登录后继续管理你的收支</text>
+      <text class="subtitle">认真记下每一笔，也慢慢靠近想要的生活</text>
     </view>
 
     <view class="form">
@@ -164,21 +168,49 @@ page {
 }
 
 .heading {
-  margin-bottom: 72rpx;
+  width: 100%;
+  max-width: 640rpx;
+  margin: 0 auto 38rpx;
+}
+
+.login-brand {
+  display: flex;
+  align-items: center;
+  gap: 12rpx;
+  margin-bottom: 34rpx;
+}
+
+.login-logo {
+  display: flex;
+  width: 58rpx;
+  height: 58rpx;
+  align-items: center;
+  justify-content: center;
+  border-radius: 16rpx;
+  background: #e3ece2;
+  font-size: 28rpx;
+}
+
+.brand-caption {
+  color: #607d6a;
+  font-size: 25rpx;
+  font-weight: 600;
 }
 
 .title {
   display: block;
   color: #20352b;
-  font-size: 56rpx;
-  font-weight: 700;
+  font-size: 46rpx;
+  font-weight: 650;
 }
 
 .subtitle {
   display: block;
-  margin-top: 18rpx;
+  max-width: 540rpx;
+  margin-top: 14rpx;
   color: #69766e;
-  font-size: 28rpx;
+  font-size: 24rpx;
+  line-height: 1.65;
 }
 
 .form {

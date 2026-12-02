@@ -1,38 +1,161 @@
 <template>
   <view class="page">
-    <view class="brand-header">
-      <view class="brand-icon">🌱</view>
-      <view class="brand-copy">
-        <text class="brand-name">小芽记账</text>
-        <text class="brand-caption">让每一笔都有生长的方向</text>
-      </view>
+	  <view class="brand-bar">
+	    <view class="brand-logo">
+	      🌱
+	    </view>
+
+	    <text class="brand-name">
+	      小芽记账
+	    </text>
+	  </view>
+    <view
+      v-if="loading"
+      class="state"
+    >
+      正在加载账号信息...
     </view>
 
-    <text class="title">我的</text>
-
-    <view v-if="loading" class="state">正在加载账号信息...</view>
-
-    <view v-else-if="errorText" class="state">
+    <view
+      v-else-if="errorText"
+      class="state"
+    >
       <text>{{ errorText }}</text>
-      <button class="retry-button" @click="loadProfile">重试</button>
+
+      <button
+        class="retry-button"
+        @click="loadProfile"
+      >
+        重新加载
+      </button>
     </view>
 
     <template v-else>
-      <view class="profile-card">
-        <view class="avatar">芽</view>
-        <view class="user-info">
-          <text class="username">{{ profile.username }}</text>
-          <text class="user-id">用户 ID：{{ profile.id }}</text>
+      <!-- 用户信息直接作为页面头部 -->
+      <view class="profile-header">
+        <image
+          v-if="profile.avatarUrl"
+          class="avatar"
+          :src="resolveFileUrl(profile.avatarUrl)"
+          mode="aspectFill"
+        />
+
+        <view v-else class="avatar avatar-placeholder">
+          {{ avatarLetter }}
         </view>
+
+        <view class="profile-info">
+          <text class="nickname">
+            {{ profile.nickname || profile.username }}
+          </text>
+
+          <text class="account">
+            登录账号：{{ profile.username }}
+          </text>
+
+          <text class="user-id">
+            用户 ID：{{ profile.id }}
+          </text>
+        </view>
+
       </view>
 
-      <button
-        class="logout-button"
-        :disabled="loggingOut"
-        @click="confirmLogout"
-      >
-        {{ loggingOut ? '正在退出...' : '退出登录' }}
-      </button>
+<text class="section-title">
+  账号设置
+</text>
+
+<view class="settings-list">
+  <view
+    class="settings-item"
+    @click="openEditProfile"
+  >
+    <view class="settings-content">
+      <text class="settings-name">
+        个人资料
+      </text>
+
+      <text class="settings-description">
+        修改头像和昵称
+      </text>
+    </view>
+
+    <text class="settings-arrow">
+      ›
+    </text>
+  </view>
+
+  <view
+    class="settings-item"
+    @click="openPasswordPage"
+  >
+    <view class="settings-content">
+      <text class="settings-name">
+        修改密码
+      </text>
+
+      <text class="settings-description">
+        更新账号登录密码
+      </text>
+    </view>
+
+    <text class="settings-arrow">
+      ›
+    </text>
+  </view>
+</view>
+
+<text class="section-title">
+  数据管理
+</text>
+
+<view class="settings-list">
+  <view
+    class="settings-item"
+    @click="openCategoryPage"
+  >
+    <view class="settings-content">
+      <text class="settings-name">
+        分类管理
+      </text>
+
+      <text class="settings-description">
+        管理收入和支出分类
+      </text>
+    </view>
+
+    <text class="settings-arrow">
+      ›
+    </text>
+  </view>
+
+  <view
+    class="settings-item"
+    @click="openExportPage"
+  >
+    <view class="settings-content">
+      <text class="settings-name">
+        数据导出
+      </text>
+
+      <text class="settings-description">
+        下载账单、预算和存钱数据
+      </text>
+    </view>
+
+    <text class="settings-arrow">
+      ›
+    </text>
+  </view>
+</view>
+      <view class="logout-section">
+        <view
+          class="logout-item"
+          :class="{ disabled: loggingOut }"
+          @click="confirmLogout"
+        >
+          {{ loggingOut ? '正在退出...' : '退出登录' }}
+        </view>
+      </view>
     </template>
 
     <BottomNav active-page="profile" />
@@ -40,15 +163,27 @@
 </template>
 
 <script setup>
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import { onShow } from '@dcloudio/uni-app'
-import { request } from '../../utils/request.js'
+import {
+  request,
+  resolveFileUrl
+} from '../../utils/request.js'
 import BottomNav from '../../components/BottomNav.vue'
 
 const profile = ref({})
 const loading = ref(false)
 const loggingOut = ref(false)
 const errorText = ref('')
+
+const avatarLetter = computed(() => {
+  const name =
+    profile.value.nickname ||
+    profile.value.username ||
+    '芽'
+
+  return name.charAt(0)
+})
 
 async function loadProfile() {
   loading.value = true
@@ -61,24 +196,44 @@ async function loadProfile() {
     })
 
     if (response.code !== 1 || !response.data) {
-      throw new Error(response.msg || '账号信息加载失败')
+      throw new Error(
+        response.msg || '账号信息加载失败'
+      )
     }
 
     profile.value = response.data
   } catch (error) {
     errorText.value =
-      (error && (error.msg || error.message)) || '账号信息加载失败，请重试'
+      (error && (error.msg || error.message)) ||
+      '账号信息加载失败，请重试'
   } finally {
     loading.value = false
   }
 }
+function openPasswordPage() {
+  uni.navigateTo({
+    url: '/pages/profile/password'
+  })
+}
+function openEditProfile() {
+  uni.navigateTo({
+    url: '/pages/profile/edit'
+  })
+}
 
 function confirmLogout() {
+  if (loggingOut.value) {
+    return
+  }
+
   uni.showModal({
     title: '退出登录',
-    content: '确定要退出当前账号吗？',
+    content: '确定退出当前账号吗？',
+    confirmText: '退出',
+    confirmColor: '#c65a52',
+
     success: async (result) => {
-      if (!result.confirm || loggingOut.value) {
+      if (!result.confirm) {
         return
       }
 
@@ -91,17 +246,25 @@ function confirmLogout() {
         })
 
         if (response.code !== 1) {
-          throw new Error(response.msg || '退出登录失败')
+          throw new Error(
+            response.msg || '退出登录失败'
+          )
         }
 
         uni.removeStorageSync('token')
-        uni.redirectTo({
+
+        uni.reLaunch({
           url: '/pages/index/index'
         })
       } catch (error) {
-        const message = error && (error.msg || error.message)
+        const message =
+          error &&
+          (error.msg || error.message)
+
         uni.showToast({
-          title: message || '退出登录失败，请重试',
+          title:
+            message ||
+            '退出登录失败，请重试',
           icon: 'none'
         })
       } finally {
@@ -110,7 +273,16 @@ function confirmLogout() {
     }
   })
 }
-
+function openExportPage() {
+  uni.navigateTo({
+    url: '/pages/profile/export'
+  })
+}
+function openCategoryPage() {
+  uni.navigateTo({
+    url: '/pages/categories/index'
+  })
+}
 onShow(() => {
   loadProfile()
 })
@@ -119,124 +291,173 @@ onShow(() => {
 <style>
 page {
   min-height: 100%;
-  background: #f7faf4;
+  background: #f5f7f3;
 }
 
 .page {
   min-height: 100vh;
   box-sizing: border-box;
-  padding: 40rpx 36rpx 160rpx;
+  padding: 56rpx 32rpx 170rpx;
 }
 
-.brand-header {
+.profile-header {
+  position: relative;
   display: flex;
   align-items: center;
-  gap: 20rpx;
-  margin-bottom: 36rpx;
+  padding: 36rpx 28rpx;
+  border: 1px solid #e4ebe1;
+  border-radius: 24rpx;
+  background: #ffffff;
 }
 
-.brand-icon,
 .avatar {
+  width: 112rpx;
+  height: 112rpx;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: #dcebd6;
+}
+
+.avatar-placeholder {
   display: flex;
   align-items: center;
   justify-content: center;
-  border-radius: 28rpx;
-  background: #d9efcc;
-  color: #417553;
-  font-weight: 700;
-}
-
-.brand-icon {
-  width: 88rpx;
-  height: 88rpx;
+  color: #477250;
   font-size: 42rpx;
-}
-
-.brand-copy {
-  display: flex;
-  flex-direction: column;
-  gap: 6rpx;
-}
-
-.brand-name {
-  color: #315c42;
-  font-size: 34rpx;
-  font-weight: 700;
-}
-
-.brand-caption {
-  color: #8a968d;
-  font-size: 22rpx;
-}
-
-.title {
-  display: block;
-  margin-bottom: 24rpx;
-  color: #315c42;
-  font-size: 40rpx;
-  font-weight: 700;
-}
-
-.profile-card {
-  display: flex;
-  align-items: center;
-  gap: 24rpx;
-  padding: 32rpx 24rpx;
-  border: 1px solid #e7efe5;
-  border-radius: 16rpx;
-  background: #ffffff;
-}
-
-.avatar {
-  width: 88rpx;
-  height: 88rpx;
-  flex-shrink: 0;
-  font-size: 36rpx;
-}
-
-.user-info {
-  display: flex;
-  min-width: 0;
-  flex-direction: column;
-  gap: 10rpx;
-}
-
-.username {
-  color: #315c42;
-  font-size: 32rpx;
   font-weight: 600;
 }
 
+.profile-info {
+  display: flex;
+  min-width: 0;
+  margin-left: 24rpx;
+  flex-direction: column;
+}
+
+.nickname {
+  overflow: hidden;
+  color: #2f4034;
+  font-size: 34rpx;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.account,
 .user-id {
-  color: #8a968d;
+  margin-top: 8rpx;
+  color: #89928b;
+  font-size: 23rpx;
+}
+
+.section-title {
+  display: block;
+  margin: 42rpx 8rpx 16rpx;
+  color: #7d877f;
   font-size: 24rpx;
 }
 
-.logout-button,
-.retry-button {
-  margin: 32rpx 0 0;
-  border: 1px solid #ead3d0;
-  border-radius: 8rpx;
+.settings-list {
+  overflow: hidden;
+  border: 1px solid #e4ebe1;
+  border-radius: 20rpx;
   background: #ffffff;
-  color: #c94f45;
+}
+
+.settings-item {
+  display: flex;
+  min-height: 106rpx;
+  align-items: center;
+  justify-content: space-between;
+  padding: 18rpx 26rpx;
+}
+
+.settings-content {
+  display: flex;
+  flex-direction: column;
+}
+
+.settings-name {
+  color: #344239;
   font-size: 28rpx;
-  line-height: 84rpx;
 }
 
-.retry-button {
-  border-color: #d7e3d8;
-  color: #417553;
+.settings-description {
+  margin-top: 7rpx;
+  color: #9aa19c;
+  font-size: 22rpx;
 }
 
-.logout-button::after,
-.retry-button::after {
-  border: none;
+.settings-arrow {
+  color: #a8b0aa;
+  font-size: 40rpx;
+  font-weight: 300;
+}
+
+.logout-section {
+  margin-top: 28rpx;
+  overflow: hidden;
+  border: 1px solid #ebe5e2;
+  border-radius: 20rpx;
+  background: #ffffff;
+}
+
+.logout-item {
+  padding: 30rpx;
+  color: #bd5b53;
+  text-align: center;
+  font-size: 27rpx;
+}
+
+.logout-item.disabled {
+  opacity: 0.55;
 }
 
 .state {
-  padding: 64rpx 20rpx;
-  color: #8a968d;
+  padding: 100rpx 24rpx;
+  color: #89928b;
   text-align: center;
-  font-size: 26rpx;
+  font-size: 25rpx;
+}
+
+.retry-button {
+  margin-top: 28rpx;
+  border: 1px solid #d5e1d2;
+  border-radius: 16rpx;
+  background: #ffffff;
+  color: #52775a;
+  font-size: 25rpx;
+  line-height: 72rpx;
+}
+
+.retry-button::after {
+  border: none;
+}
+.brand-bar {
+  display: flex;
+  align-items: center;
+  gap: 16rpx;
+  margin-bottom: 32rpx;
+}
+
+.brand-logo {
+  display: flex;
+  width: 64rpx;
+  height: 64rpx;
+  align-items: center;
+  justify-content: center;
+  border-radius: 18rpx;
+  background: #dcebd6;
+  font-size: 34rpx;
+}
+
+.brand-name {
+  color: #395842;
+  font-size: 31rpx;
+  font-weight: 600;
+  letter-spacing: 1rpx;
+}
+.settings-item + .settings-item {
+  border-top: 1px solid #edf1eb;
 }
 </style>

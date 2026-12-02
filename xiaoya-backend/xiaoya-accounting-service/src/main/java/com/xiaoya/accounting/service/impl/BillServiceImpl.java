@@ -175,13 +175,6 @@ public class BillServiceImpl implements BillService {
             endDate = month.atEndOfMonth();
         }
 
-        // month 例如 2026-10，会转换成 [2026-10-01, 2026-11-01)。
-        if (request.getMonth() != null) {
-            YearMonth month = YearMonth.parse(request.getMonth());
-            startDate = month.atDay(1);
-            endDate = month.plusMonths(1).atDay(1);
-        }
-
         // PageHelper 会拦截紧接着的 Mapper 查询，自动分页并统计总数。
         PageHelper.startPage(request.getPage(), request.getPageSize());
         List<BillQueryResult> queryResults =

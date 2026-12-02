@@ -13,5 +13,6 @@
 </script>
 
 <style>
-	/*每个页面公共css */
+	/* 小芽记账全局视觉规范：所有页面统一从这里继承基础风格。 */
+	@import './xiaoya-theme.css';
 </style>

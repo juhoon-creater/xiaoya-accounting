@@ -55,6 +55,22 @@
         <view class="picker-field">{{ transactionDate }}　›</view>
       </picker>
     </view>
+	<view class="field">
+	  <text class="label">
+	    心情
+	  </text>
+
+	  <picker
+	    mode="selector"
+	    :range="moods"
+	    :value="moodIndex"
+	    @change="onMoodChange"
+	  >
+	    <view class="picker-field">
+	      {{ mood || '未选择' }}　›
+	    </view>
+	  </picker>
+	</view>
 
     <view class="field">
       <text class="label">备注</text>
@@ -97,6 +113,21 @@ const remark = ref('')
 const loadingCategories = ref(false)
 const submitting = ref(false)
 const billId = ref('')
+const mood = ref('')
+const sourceType = ref('MANUAL')
+const aiDraftMode = ref(false)
+
+const moods = [
+  '',
+  '开心',
+  '平静',
+  '后悔',
+  '焦虑',
+  '压力',
+  '未知'
+]
+
+const moodIndex = ref(0)
 
 async function loadCategories() {
   loadingCategories.value = true
@@ -207,7 +238,18 @@ async function saveBill() {
         categoryId: selectedCategory.id,
         amount: amountText,
         transactionDate: transactionDate.value,
-        remark: remark.value.trim() || null
+        remark: remark.value.trim() || null,
+        mood: mood.value || null,
+
+        // 修改旧账单时后端不接收来源修改；
+        // 只有新建账单才提交来源。
+        ...(
+          isEditMode
+            ? {}
+            : {
+                sourceType: sourceType.value
+              }
+        )
       }
     })
 
@@ -233,14 +275,71 @@ async function saveBill() {
     submitting.value = false
   }
 }
+function onMoodChange(event) {
+  moodIndex.value = Number(event.detail.value)
+  mood.value = moods[moodIndex.value] || ''
+}
+async function applyAiDraft(draft) {
+  aiDraftMode.value = true
 
+  if (
+    draft.transactionType === 'EXPENSE' ||
+    draft.transactionType === 'INCOME'
+  ) {
+    transactionType.value = draft.transactionType
+  }
+
+  await loadCategories()
+
+  amount.value = draft.amount
+    ? String(draft.amount)
+    : ''
+
+  transactionDate.value =
+    draft.transactionDate || getToday()
+
+  remark.value = draft.remark || ''
+  mood.value = draft.mood || ''
+  sourceType.value = draft.sourceType || 'AI_TEXT'
+
+  moodIndex.value = Math.max(
+    0,
+    moods.indexOf(mood.value)
+  )
+
+  const matchedIndex = categories.value.findIndex(
+    category =>
+      Number(category.id) === Number(draft.categoryId)
+  )
+
+  categoryIndex.value =
+    matchedIndex >= 0 ? matchedIndex : 0
+}
 onLoad(async (options) => {
   if (options && options.billId) {
     billId.value = String(options.billId)
     await loadBillForEdit()
-  } else {
-    await loadCategories()
+    return
   }
+
+  if (options && options.draft === 'ai') {
+    const draft = uni.getStorageSync(
+      'xiaoyaAiBillDraft'
+    )
+
+    if (draft) {
+      await applyAiDraft(draft)
+
+      // 草稿已经进入表单，清理临时缓存。
+      uni.removeStorageSync(
+        'xiaoyaAiBillDraft'
+      )
+
+      return
+    }
+  }
+
+  await loadCategories()
 })
 </script>
 
@@ -338,4 +437,15 @@ page {
   font-size: 32rpx;
   line-height: 96rpx;
 }
+.draft-tip {
+  margin-bottom: 28rpx;
+  padding: 18rpx 20rpx;
+  border: 1px solid #d8e5d6;
+  border-radius: 12rpx;
+  background: #eef5ec;
+  color: #536b58;
+  font-size: 23rpx;
+  line-height: 36rpx;
+}
+
 </style>

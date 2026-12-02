@@ -1,8 +1,12 @@
 <template>
   <view class="page">
     <view class="heading">
+      <view class="register-brand">
+        <view class="register-logo">🌱</view>
+        <text class="brand-caption">小芽记账</text>
+      </view>
       <text class="title">创建账号</text>
-      <text class="subtitle">注册后即可开始记账</text>
+      <text class="subtitle">几步完成注册，开始整理自己的收支</text>
     </view>
 
     <view class="form">
@@ -141,21 +145,47 @@ page {
 }
 
 .heading {
-  margin-bottom: 64rpx;
+  width: 100%;
+  max-width: 640rpx;
+  margin: 0 auto 34rpx;
+}
+
+.register-brand {
+  display: flex;
+  align-items: center;
+  gap: 12rpx;
+  margin-bottom: 30rpx;
+}
+
+.register-logo {
+  display: flex;
+  width: 58rpx;
+  height: 58rpx;
+  align-items: center;
+  justify-content: center;
+  border-radius: 16rpx;
+  background: #e3ece2;
+  font-size: 28rpx;
+}
+
+.brand-caption {
+  color: #607d6a;
+  font-size: 25rpx;
+  font-weight: 600;
 }
 
 .title {
   display: block;
   color: #20352b;
-  font-size: 52rpx;
-  font-weight: 700;
+  font-size: 44rpx;
+  font-weight: 650;
 }
 
 .subtitle {
   display: block;
-  margin-top: 18rpx;
+  margin-top: 14rpx;
   color: #69766e;
-  font-size: 28rpx;
+  font-size: 24rpx;
 }
 
 .field {

@@ -1,4 +1,23 @@
-const BASE_URL = 'http://localhost:8080'
+export const BASE_URL = 'http://localhost:8080'
+/**
+ * 把后端返回的相对文件地址转换成浏览器可以访问的完整地址。
+ */
+export function resolveFileUrl(fileUrl) {
+  if (!fileUrl) {
+    return ''
+  }
+
+  if (
+    fileUrl.startsWith('http://') ||
+    fileUrl.startsWith('https://') ||
+    fileUrl.startsWith('blob:') ||
+    fileUrl.startsWith('data:')
+  ) {
+    return fileUrl
+  }
+
+  return `${BASE_URL}${fileUrl.startsWith('/') ? '' : '/'}${fileUrl}`
+}
 const ANONYMOUS_URLS = ['/api/users/login', '/api/users/register']
 let handlingUnauthorized = false
 

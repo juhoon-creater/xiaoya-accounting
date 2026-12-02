@@ -1,0 +1,908 @@
+/*
+ * 小芽记账第二版视觉主题
+ *
+ * 目标：低饱和、轻层级、清晰易用。业务页面只负责局部布局，
+ * 全局颜色、圆角、边框、按钮和列表在这里保持一致。
+ */
+
+:root {
+  --xy-bg: #f8fbf6;
+  --xy-surface: #ffffff;
+  --xy-surface-soft: #f1f7ed;
+  --xy-surface-tint: #f6faf3;
+  --xy-primary: #a9c98f;
+  --xy-primary-deep: #526f49;
+  --xy-primary-soft: #f1f7ed;
+  --xy-primary-strong: #82a96f;
+  --xy-text: #34443c;
+  --xy-text-secondary: #68776f;
+  --xy-text-muted: #929d96;
+  --xy-line: #e0e9db;
+  --xy-line-strong: #cfddc8;
+  --xy-danger: #956861;
+  --xy-danger-soft: #f4ddd6;
+  --xy-warning: #a4885f;
+  --xy-warning-soft: #f4efe5;
+  --xy-income: #69875d;
+  --xy-expense: #956861;
+  --xy-radius-sm: 10rpx;
+  --xy-radius: 16rpx;
+  --xy-radius-lg: 22rpx;
+}
+
+page {
+  min-height: 100%;
+  background: var(--xy-bg) !important;
+  color: var(--xy-text);
+  font-family:
+    -apple-system,
+    BlinkMacSystemFont,
+    "Segoe UI",
+    "PingFang SC",
+    "Microsoft YaHei",
+    sans-serif;
+  line-height: 1.45;
+}
+
+view,
+text,
+button,
+input,
+textarea,
+picker,
+scroll-view,
+image {
+  box-sizing: border-box;
+}
+
+.page {
+  width: 100%;
+  max-width: 720px;
+  min-height: 100vh;
+  margin: 0 auto;
+  padding: 32rpx 30rpx calc(150rpx + env(safe-area-inset-bottom)) !important;
+  background: var(--xy-bg) !important;
+  color: var(--xy-text);
+}
+
+button {
+  border-radius: var(--xy-radius-sm) !important;
+  font-weight: 500 !important;
+  letter-spacing: 0 !important;
+  box-shadow: none !important;
+}
+
+button::after {
+  border: none !important;
+}
+
+button[disabled] {
+  opacity: 0.48 !important;
+}
+
+input,
+textarea {
+  color: var(--xy-text) !important;
+}
+
+/* 品牌和页面标题：缩小装饰，突出内容层级。 */
+.brand-header,
+.brand-bar {
+  gap: 16rpx !important;
+  margin-bottom: 28rpx !important;
+}
+
+.brand-icon,
+.brand-logo {
+  width: 68rpx !important;
+  height: 68rpx !important;
+  border-radius: 18rpx !important;
+  background: var(--xy-surface-soft) !important;
+  font-size: 32rpx !important;
+  box-shadow: none !important;
+}
+
+.brand-name {
+  color: var(--xy-primary-deep) !important;
+  font-size: 30rpx !important;
+  font-weight: 650 !important;
+}
+
+.brand-caption,
+.page-subtitle,
+.subtitle {
+  color: var(--xy-text-muted) !important;
+  font-size: 22rpx !important;
+}
+
+.heading,
+.page-header,
+.top-bar,
+.chat-header {
+  margin-bottom: 26rpx !important;
+}
+
+.page-header,
+.top-bar {
+  min-height: 68rpx !important;
+}
+
+.title,
+.page-title {
+  color: var(--xy-text) !important;
+  font-size: 38rpx !important;
+  font-weight: 650 !important;
+  letter-spacing: 0 !important;
+}
+
+.section-title,
+.list-title,
+.draft-title,
+.history-title {
+  color: var(--xy-text) !important;
+  font-size: 28rpx !important;
+  font-weight: 600 !important;
+}
+
+.section-description,
+.bill-count,
+.report-count,
+.history-subtitle {
+  color: var(--xy-text-muted) !important;
+  font-size: 21rpx !important;
+}
+
+.back-button {
+  display: flex !important;
+  width: 58rpx !important;
+  height: 58rpx !important;
+  align-items: center !important;
+  justify-content: center !important;
+  border: 1px solid var(--xy-line) !important;
+  border-radius: 50% !important;
+  background: var(--xy-surface) !important;
+  color: var(--xy-primary-deep) !important;
+  font-size: 38rpx !important;
+  box-shadow: none !important;
+}
+
+/* 二级页面统一使用克制的小标题栏，避免每页都像宣传页一样突兀。 */
+.page-header,
+.top-bar {
+  align-items: center !important;
+  padding-bottom: 18rpx !important;
+  border-bottom: 1px solid var(--xy-line) !important;
+}
+
+.page-header .page-title,
+.top-bar .page-title {
+  color: var(--xy-text) !important;
+  font-size: 30rpx !important;
+  font-weight: 620 !important;
+  letter-spacing: 0 !important;
+}
+
+.page-header .page-subtitle,
+.top-bar .page-subtitle {
+  margin-top: 4rpx !important;
+  color: var(--xy-text-muted) !important;
+  font-size: 20rpx !important;
+}
+
+/* 卡片：统一为白底细边框，移除高饱和大色块和厚重阴影。 */
+.summary-card,
+.budget-summary,
+.filter-panel,
+.form-card,
+.input-section,
+.draft-section,
+.goal-card,
+.profile-header,
+.generate-section,
+.content-section,
+.report-summary,
+.report-info,
+.info-card,
+.remark-card,
+.status-card,
+.management-card,
+.danger-card,
+.tip-card,
+.balance-area,
+.warning-card,
+.status-tip {
+  border: 1px solid var(--xy-line) !important;
+  border-radius: var(--xy-radius) !important;
+  background: var(--xy-surface) !important;
+  color: var(--xy-text) !important;
+  box-shadow: none !important;
+}
+
+.summary-card {
+  padding: 28rpx !important;
+  border-color: #dce6dd !important;
+  background: var(--xy-surface-soft) !important;
+}
+
+.summary-heading,
+.summary-label,
+.summary-value,
+.summary-amount,
+.total-amount,
+.usage-info,
+.usage-ratio {
+  color: var(--xy-text) !important;
+}
+
+.summary-label,
+.amount-label,
+.info-label,
+.due-label,
+.suggestion-label {
+  color: var(--xy-text-secondary) !important;
+}
+
+.summary-amount,
+.total-amount,
+.saved-amount,
+.money-value {
+  font-weight: 650 !important;
+  letter-spacing: -0.5rpx !important;
+}
+
+.summary-income {
+  border-color: #d4dfd6 !important;
+}
+
+/* 表单：输入区域安静、明确，不使用大色块。 */
+.form,
+.form-section {
+  border: 1px solid var(--xy-line) !important;
+  border-radius: var(--xy-radius-lg) !important;
+  background: var(--xy-surface) !important;
+  box-shadow: none !important;
+}
+
+.form {
+  width: 100%;
+  max-width: 640rpx;
+  margin-right: auto !important;
+  margin-left: auto !important;
+  padding: 30rpx !important;
+}
+
+.field,
+.form-item {
+  margin-bottom: 26rpx !important;
+}
+
+.label,
+.form-label,
+.section-label {
+  color: var(--xy-text-secondary) !important;
+  font-size: 24rpx !important;
+  font-weight: 500 !important;
+}
+
+.input,
+.form-input,
+.password-input,
+.money-input,
+.budget-input,
+.search-input,
+.bill-input,
+.message-input,
+.remark-input,
+.picker-field,
+.picker-value,
+.date-picker,
+.category-picker,
+.month-picker,
+.month-row,
+.date-row,
+.form-value {
+  border: 1px solid var(--xy-line-strong) !important;
+  border-radius: var(--xy-radius-sm) !important;
+  background: #fbfcfb !important;
+  color: var(--xy-text) !important;
+  box-shadow: none !important;
+}
+
+.input,
+.form-input,
+.password-input,
+.money-input,
+.budget-input,
+.search-input,
+.picker-field,
+.picker-value,
+.category-picker {
+  min-height: 76rpx !important;
+}
+
+.bill-input,
+.remark-input,
+.message-input {
+  line-height: 1.6 !important;
+}
+
+.input-placeholder,
+input::placeholder,
+textarea::placeholder {
+  color: #a2aaa4 !important;
+}
+
+.form-tip,
+.upload-tip,
+.avatar-tip,
+.password-tip,
+.optional-text,
+.word-count {
+  color: var(--xy-text-muted) !important;
+}
+
+.divider,
+.form-divider {
+  background: var(--xy-line) !important;
+}
+
+/* 主要和次要按钮。 */
+.login-button,
+.register-button,
+.submit-button,
+.save-button,
+.generate-button,
+.confirm-button,
+.export-button,
+.send-button,
+.add-button,
+.create-button,
+.apply-filter-button,
+.deposit-button {
+  border: 1px solid var(--xy-primary) !important;
+  background: var(--xy-primary) !important;
+  color: #2e4229 !important;
+}
+
+.ai-bill-button,
+.refresh-button,
+.retry-button,
+.load-more-button,
+.history-button,
+.new-chat-button,
+.upload-button,
+.manage-button,
+.read-all-button,
+.mark-read-button,
+.clear-button,
+.edit-button,
+.visibility-button,
+.reset-filter-button,
+.status-button,
+.activate-button,
+.more-report-button {
+  border: 1px solid var(--xy-line-strong) !important;
+  background: var(--xy-surface) !important;
+  color: var(--xy-primary-deep) !important;
+}
+
+.delete-button,
+.deactivate-button,
+.withdrawal-button,
+.withdrawal-submit,
+.logout-item {
+  border-color: #ead8d5 !important;
+  background: var(--xy-danger-soft) !important;
+  color: var(--xy-danger) !important;
+}
+
+.login-button,
+.register-button,
+.submit-button,
+.save-button,
+.generate-button,
+.confirm-button,
+.export-button {
+  min-height: 82rpx !important;
+  font-size: 27rpx !important;
+}
+
+/* 分段选择器：白色选中项，不再整块高饱和填充。 */
+.tabs,
+.type-tabs,
+.status-tabs,
+.read-tabs,
+.date-mode-tabs,
+.type-switch,
+.type-options {
+  padding: 6rpx !important;
+  border: none !important;
+  border-radius: 14rpx !important;
+  background: var(--xy-surface-soft) !important;
+  box-shadow: none !important;
+}
+
+.tab,
+.type-tab,
+.status-tab,
+.read-tab,
+.date-mode-item,
+.type-button,
+.type-option {
+  border: none !important;
+  border-radius: 10rpx !important;
+  background: transparent !important;
+  color: var(--xy-text-secondary) !important;
+  box-shadow: none !important;
+}
+
+.tab.active,
+.type-tab.active,
+.status-tab.active,
+.read-tab.active,
+.date-mode-item.active,
+.type-button.active,
+.type-option.active {
+  background: var(--xy-surface) !important;
+  color: var(--xy-primary-deep) !important;
+  font-weight: 600 !important;
+  box-shadow: 0 2rpx 8rpx rgba(44, 62, 51, 0.05) !important;
+}
+
+/* 列表：同组信息合并成一个容器，减少“满屏卡片”。 */
+.settings-list,
+.bill-list,
+.category-list,
+.notification-list,
+.record-list,
+.trend-list,
+.mood-list,
+.report-list {
+  gap: 0 !important;
+  overflow: hidden;
+  border: 1px solid var(--xy-line) !important;
+  border-radius: var(--xy-radius) !important;
+  background: var(--xy-surface) !important;
+}
+
+.settings-item,
+.bill-row,
+.category-row,
+.notification-card,
+.record-item,
+.trend-row,
+.mood-row,
+.report-card {
+  margin: 0 !important;
+  border: none !important;
+  border-bottom: 1px solid var(--xy-line) !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+.settings-item:last-child,
+.bill-row:last-child,
+.category-row:last-child,
+.notification-card:last-child,
+.record-item:last-child,
+.trend-row:last-child,
+.mood-row:last-child,
+.report-card:last-child {
+  border-bottom: none !important;
+}
+
+.settings-name,
+.category-name,
+.notification-title,
+.reminder-title,
+.goal-name,
+.report-type,
+.draft-value,
+.info-value {
+  color: var(--xy-text) !important;
+}
+
+.settings-description,
+.notification-text,
+.notification-time,
+.notification-type,
+.record-date,
+.record-remark,
+.goal-summary,
+.goal-remark,
+.report-time,
+.remark,
+.date {
+  color: var(--xy-text-muted) !important;
+}
+
+.settings-arrow,
+.category-arrow,
+.record-arrow,
+.ai-report-arrow,
+.picker-arrow,
+.month-arrow {
+  color: #a1aaa3 !important;
+}
+
+/* 首页：收支信息优先，筛选和操作弱化。 */
+.header-shortcuts {
+  gap: 8rpx !important;
+}
+
+.shortcut-entry {
+  width: 66rpx !important;
+  height: 66rpx !important;
+  border: 1px solid var(--xy-line) !important;
+  border-radius: 14rpx !important;
+  background: var(--xy-surface) !important;
+  color: var(--xy-text-secondary) !important;
+  box-shadow: none !important;
+}
+
+.shortcut-icon {
+  font-size: 23rpx !important;
+}
+
+.shortcut-label {
+  font-size: 16rpx !important;
+}
+
+.unread-badge {
+  border-color: var(--xy-bg) !important;
+  background: #b8736c !important;
+}
+
+.actions {
+  flex-wrap: wrap !important;
+  justify-content: flex-end !important;
+  gap: 8rpx !important;
+}
+
+.heading-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 10rpx;
+}
+
+.summary-meta {
+  display: flex;
+  align-items: center;
+  gap: 16rpx;
+}
+
+.refresh-link {
+  color: var(--xy-primary) !important;
+  font-size: 21rpx !important;
+}
+
+.actions button {
+  min-height: 62rpx !important;
+  padding: 0 16rpx !important;
+  font-size: 22rpx !important;
+  line-height: 62rpx !important;
+}
+
+.refresh-button {
+  padding-right: 6rpx !important;
+  padding-left: 6rpx !important;
+  border-color: transparent !important;
+  background: transparent !important;
+  color: var(--xy-text-muted) !important;
+}
+
+.filter-panel {
+  padding: 20rpx !important;
+}
+
+.search-button {
+  border: 1px solid var(--xy-primary) !important;
+  background: var(--xy-primary) !important;
+  color: #ffffff !important;
+}
+
+.bill-row {
+  padding: 24rpx 22rpx !important;
+}
+
+.category,
+.amount {
+  color: var(--xy-text) !important;
+}
+
+.income,
+.deposit-amount {
+  color: var(--xy-income) !important;
+}
+
+.expense,
+.withdrawal-amount {
+  color: var(--xy-expense) !important;
+}
+
+/* 进度条和数据色：降低纯度，但保留清晰区分。 */
+.bar-track,
+.progress-track,
+.time-track,
+.budget-progress-track,
+.trend-track {
+  background: #edf5f2 !important;
+}
+
+.bar-fill,
+.progress-fill,
+.time-fill,
+.budget-progress-fill,
+.income-fill,
+.mood-fill {
+  background: var(--xy-primary-strong) !important;
+}
+
+.expense-fill {
+  background: var(--xy-danger-soft) !important;
+}
+
+/* 存钱目标、提醒和通知。 */
+.goal-list,
+.reminder-list {
+  gap: 16rpx !important;
+}
+
+.goal-card,
+.reminder-card {
+  padding: 26rpx !important;
+  border: 1px solid var(--xy-line) !important;
+  border-radius: var(--xy-radius) !important;
+  background: var(--xy-surface) !important;
+  box-shadow: none !important;
+}
+
+.suggestion-card,
+.due-card {
+  border: none !important;
+  border-radius: var(--xy-radius-sm) !important;
+  background: var(--xy-surface-soft) !important;
+  color: var(--xy-text-secondary) !important;
+  box-shadow: none !important;
+}
+
+.active-status,
+.current-label,
+.system-tag {
+  background: var(--xy-surface-soft) !important;
+  color: #567061 !important;
+}
+
+.paused-status,
+.medium-risk,
+.medium-priority,
+.inactive-tag {
+  background: var(--xy-warning-soft) !important;
+  color: var(--xy-warning) !important;
+}
+
+.completed-status,
+.low-risk,
+.low-priority,
+.read-label {
+  background: #edf0ed !important;
+  color: var(--xy-text-secondary) !important;
+}
+
+.high-risk,
+.high-priority {
+  background: var(--xy-danger-soft) !important;
+  color: var(--xy-danger) !important;
+}
+
+.empty-card,
+.empty-state,
+.state-card,
+.state,
+.empty-record,
+.empty-section {
+  border-color: var(--xy-line) !important;
+  background: transparent !important;
+  color: var(--xy-text-muted) !important;
+  box-shadow: none !important;
+}
+
+.empty-icon,
+.summary-icon {
+  filter: grayscale(0.3);
+  opacity: 0.72;
+}
+
+/* AI 助手：像聊天工具，不像营销卡片。 */
+.chat-header {
+  padding: 0 0 22rpx !important;
+  border-bottom: 1px solid var(--xy-line) !important;
+  background: transparent !important;
+}
+
+.assistant-avatar,
+.message-avatar,
+.history-item-icon {
+  border: none !important;
+  background: var(--xy-surface-soft) !important;
+  color: var(--xy-primary-deep) !important;
+  box-shadow: none !important;
+}
+
+.assistant-name {
+  color: var(--xy-text) !important;
+}
+
+.assistant-status,
+.context-description {
+  color: var(--xy-text-muted) !important;
+}
+
+.context-description {
+  display: none !important;
+}
+
+.context-tip,
+.goal-selector {
+  min-height: 70rpx !important;
+  padding: 14rpx 18rpx !important;
+}
+
+.context-title {
+  color: var(--xy-text-secondary) !important;
+  font-size: 21rpx !important;
+  font-weight: 500 !important;
+}
+
+.month-value,
+.goal-value {
+  color: var(--xy-primary-deep) !important;
+  font-size: 21rpx !important;
+  font-weight: 500 !important;
+}
+
+.message-row {
+  margin-bottom: 18rpx !important;
+}
+
+.message-bubble {
+  max-width: 82% !important;
+  padding: 18rpx 22rpx !important;
+  font-size: 25rpx !important;
+}
+
+.message-avatar {
+  width: 48rpx !important;
+  height: 48rpx !important;
+  border-radius: 14rpx !important;
+  font-size: 20rpx !important;
+}
+
+.send-button {
+  min-width: 104rpx !important;
+}
+
+.context-tip,
+.goal-selector {
+  border: 1px solid var(--xy-line) !important;
+  border-radius: var(--xy-radius-sm) !important;
+  background: var(--xy-surface) !important;
+  box-shadow: none !important;
+}
+
+.context-icon {
+  color: #78927f !important;
+}
+
+.message-bubble {
+  border-radius: 18rpx !important;
+  box-shadow: none !important;
+}
+
+.assistant-bubble {
+  border: 1px solid var(--xy-line) !important;
+  background: var(--xy-surface) !important;
+  color: var(--xy-text) !important;
+}
+
+.user-bubble {
+  border: 1px solid #dbe5dc !important;
+  background: var(--xy-surface-soft) !important;
+  color: var(--xy-text) !important;
+}
+
+.composer {
+  border-top: 1px solid var(--xy-line) !important;
+  background: rgba(245, 247, 244, 0.97) !important;
+  box-shadow: none !important;
+}
+
+.history-panel {
+  border: 1px solid var(--xy-line) !important;
+  border-radius: 24rpx 24rpx 0 0 !important;
+  background: var(--xy-surface) !important;
+  box-shadow: none !important;
+}
+
+.history-item.active {
+  border-color: #d8e3da !important;
+  background: var(--xy-surface-soft) !important;
+}
+
+/* AI 记账与分析：用浅色提示替代高饱和装饰。 */
+.ai-report-entry,
+.detail-entry,
+.option-row,
+.type-item,
+.report-card,
+.suggestion-item,
+.draft-row {
+  border-color: var(--xy-line) !important;
+  background: var(--xy-surface) !important;
+  box-shadow: none !important;
+}
+
+.review-tip,
+.warning-list,
+.explanation,
+.generate-tip {
+  border-color: #eadfcf !important;
+  background: #f6f1e9 !important;
+  color: #8e7653 !important;
+}
+
+.confidence {
+  background: var(--xy-surface-soft) !important;
+  color: #567061 !important;
+}
+
+.confidence.warning {
+  background: var(--xy-warning-soft) !important;
+  color: var(--xy-warning) !important;
+}
+
+/* 账号页保持普通设置页形态。 */
+.profile-header {
+  padding: 26rpx !important;
+}
+
+.avatar,
+.avatar-placeholder {
+  border-color: #d7e1d9 !important;
+  background: var(--xy-surface-soft) !important;
+  color: var(--xy-primary-deep) !important;
+}
+
+.nickname {
+  color: var(--xy-text) !important;
+}
+
+.account,
+.user-id {
+  color: var(--xy-text-muted) !important;
+}
+
+.logout-section {
+  margin-top: 32rpx !important;
+}
+
+@media (max-width: 380px) {
+  .page {
+    padding-right: 24rpx !important;
+    padding-left: 24rpx !important;
+  }
+
+  .title,
+  .page-title {
+    font-size: 35rpx !important;
+  }
+
+  .brand-caption {
+    display: none !important;
+  }
+
+  .summary-card {
+    padding: 24rpx !important;
+  }
+}
